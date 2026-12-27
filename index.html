@@ -490,6 +490,7 @@ function rimou(a, b) {
 function lerMensagem(txt, npc, roupa) {
   const t = norm(txt), s = { t, txt, n: t.split(/\s+/).filter(Boolean).length };
   for (const k in RX) s[k] = RX[k].test(t);
+  if (s.pedir && /(conselho|abraco|dica|carona|licenca|opiniao|atencao|um minuto|uma ideia|um sorriso|autografo)/.test(t) && !/(dinheiro|grana|moeda|rebite)/.test(t)) s.pedir = false;
   s.vazio = !/[a-z0-9]/.test(t); s.pergunta = txt.includes('?') || /^(como|por que|porque|qual|quem|onde|quando|o que|voce|sera|cade|quer|tem|pode|posso)\b/.test(t) || /\b(ne|sera)$/.test(t);
   const ant = npc.hist.filter(h => h.eu).map(h => norm(h.t));
   s.repetida = ant.includes(t);
@@ -1697,7 +1698,7 @@ function passo(dt, ent) {
   for (const o of SOLTOS) { o.t -= dt; const d = Math.hypot(o.x-P.x, o.z-P.z); if (J.mel.ima && d < 8) { o.x += (P.x-o.x)*dt*4; o.z += (P.z-o.z)*dt*4; } if (d < 1.15 && Math.abs(P.y-o.y) < 2 && !P.carro) { o.t = -1; if (o.k === 'moeda') ganhar(o.v, 'rua'); if (o.k === 'sucata') { J.sucata += 1; UI.flutua(`+1 sucata (vale ${moeda(precoSucata())})`); som('pega'); } if (o.k === 'engrenagem') { J.engr = (J.engr || 0)+1; som('pega'); UI.aviso(J.engr >= 5 ? 'Cinco engrenagens! Volte ao Copilot.' : `Engrenagem ${J.engr} de 5`); } } } SOLTOS = SOLTOS.filter(o => o.t > 0);
   reviraAnda(dt);
   for (const p of PARTIC) { p.t -= dt; p.vy -= dt*9; p.x += p.vx*dt; p.y = Math.max(.05, p.y+p.vy*dt); p.z += p.vz*dt; } PARTIC = PARTIC.filter(p => p.t > 0);
-  J.papo = (J.papo || 4)-dt; if (J.papo <= 0) { J.papo = 5+Math.random()*5; const L = NPCS.filter(r => r.tipo === 'morador' && !r.dorme && !r.raiva && r.caido <= 0 && dist(r, P) < 30 && !(r.briga > 0)); for (const a of L) { const b = L.find(q => q !== a && dist(a, q) < 6); if (b) { if ((a.fato && fofoca(a, b, 1)) || (b.fato && fofoca(b, a, 1))) break; const lb = lacos(a).find(q => q.quem === b), g = lb && lb.tipo === 'f' && Math.random() < .6 ? sorteia([['Vai jantar lá em casa?','Se tiver óleo novo, vou.'],['Mandou recado pra família?','Mandei. Ninguém leu.'],[`Você é ${lb.sou === 'esposa' || lb.sou === 'marido' ? 'meu par preferido' : 'da família'}, sabia?`,'Infelizmente, sabia.']]) : lb?.tipo === 'i' ? ['Ah. Você.','Pois é. Eu.'] : sorteia(DIALOGOS); UI.balao(a, g[0], 3); a.fala = 1.6; setTimeout(() => { UI.balao(b, g[1], 3); b.fala = 1.4; }, 2400); break; } } }
+  J.papo = (J.papo || 4)-dt; if (J.papo <= 0) { J.papo = 5+Math.random()*5; const L = NPCS.filter(r => r.tipo === 'morador' && !r.dorme && !r.raiva && r.caido <= 0 && dist(r, P) < 30 && !(r.briga > 0)); for (const a of L) { const b = L.find(q => q !== a && dist(a, q) < 6); if (b) { if ((a.fato && fofoca(a, b, 1)) || (b.fato && fofoca(b, a, 1))) break; const lb = lacos(a).find(q => q.quem === b), g = lb && lb.tipo === 'f' && Math.random() < .6 ? sorteia([['Vai jantar lá em casa?','Se tiver óleo novo, vou.'],['Mandou recado pra família?','Mandei. Ninguém leu.'],[`Você é ${lb.sou === 'esposa' || lb.sou === 'marido' ? 'meu par preferido' : 'da família'}, sabia?`,'Infelizmente, sabia.']]) : lb?.tipo === 'i' ? ['Ah. Você.','Pois é. Eu.'] : sorteia(DIALOGOS); UI.balao(a, g[0], 3); a.fala = 1.6; setTimeout(() => { UI.balao(b, g[1], 3); b.fala = 1.4; }, 2400); if (g[2]) setTimeout(() => { UI.balao(a, g[2], 3); a.fala = 1.4; if (g[3]) setTimeout(() => UI.balao(b, g[3], 3), 2400); }, 4800); break; } } }
   for (const b of BICHOS) if (b.tipo === 'serpente' && (b === J.montO || dist(b, P) < 90)) { if (b === J.montO && P.montado) b.yv = b.y; else { b.yv ??= b.y; b.yv += (altura(b.x, b.z)+.1-b.yv)*Math.min(1, dt*1.3); b.y = b.yv; } corpoCobra(b, dt); if (AME) { const m = b === J.montO && P.montado; AME.x = b.x+(m ? Math.sin(b.dir)*2.6 : 0); AME.z = b.z+(m ? Math.cos(b.dir)*2.6 : 0); AME.y = b.y; } if (b === J.montO && P.montado) { let q = 5; for (const r of NPCS) if (r.carona) { const n = b.no[Math.min(b.no.length-1, q)], p = b.no[q-2]; r.carona = 2; r.x = n[0]; r.z = n[2]; r.y = n[1]+.95; r.dir = Math.atan2(p[0]-n[0], p[2]-n[2]); r.sentado = true; q += 4; } } } botoesCobra(); miraVista(dt); fogoAnda(dt); portoes(dt); combateAnda(dt);
 }
 // luz do dia
@@ -1745,7 +1746,7 @@ function pintar(semMao, camF) {
     E.mao(ambiente()); }
 }
 // ---------- salvar ----------
-function salvar() { try { const pack = { v:1, J:{ ...J, montO:undefined, disf:undefined, ame:AME ? { conf:AME.conf, hist:AME.hist.slice(-30), papos:AME.papos, lembr:AME.lembr, falou:AME.falou, elo:AME.elo, trato:AME.trato } : J.ame, entrega:null, fotos:J.fotos.slice(0, 6) }, P:[P.x, P.y, P.z, P.yaw], N:NPCS.map(r => ({ id:r.id, conf:r.conf, mem:r.mem, din:r.din, vistos:[...r.vistos], proto:r.proto, usouProto:r.usouProto, senha:r.senha, pago:r.pago, aliado:r.aliado, numero:r.numero, visF:r.visF, banido:r.banido, pagou:r.pagou, presente:r.presente, raiva:r.raiva && { roupa:r.raiva.roupa, t:[...r.raiva.t] }, hist:r.hist.slice(-40), papos:r.papos, viuM:r.viuM, cisma:r.cisma, mendigo:r.mendigo, esmola:r.esmola, armaC:r.armaC, apanhou:r.apanhou, avisos:r.avisos, leu:r.leu, soube:undefined, fato:r.fato, lembr:r.lembr, falou:r.falou, falouD:r.falouD, ult:r.ult, invest:r.invest })), C:CARTAZES, V:CARS.filter(c => c.meu).map(c => ({ mod:c.mod, c:c.c, x:c.x, z:c.z, dir:c.dir, meu:1 })), I:BOSS_R.conf }; localStorage.setItem('labia1', JSON.stringify(pack)); } catch (e) {} }
+function salvar() { try { const pack = { v:1, J:{ ...J, montO:undefined, disf:undefined, ame:AME ? { conf:AME.conf, hist:AME.hist.slice(-30), papos:AME.papos, lembr:AME.lembr, falou:AME.falou, elo:AME.elo, trato:AME.trato } : J.ame, entrega:null, fotos:J.fotos.slice(0, 6) }, P:[P.x, P.y, P.z, P.yaw], N:NPCS.map(r => ({ id:r.id, conf:r.conf, mem:r.mem, din:r.din, vistos:[...r.vistos], proto:r.proto, usouProto:r.usouProto, senha:r.senha, pago:r.pago, aliado:r.aliado, numero:r.numero, visF:r.visF, banido:r.banido, pagou:r.pagou, presente:r.presente, raiva:r.raiva && { roupa:r.raiva.roupa, t:[...r.raiva.t] }, hist:r.hist.slice(-40), papos:r.papos, viuM:r.viuM, cisma:r.cisma, mendigo:r.mendigo, esmola:r.esmola, sabe:r.sabe, tema:r.tema, armaC:r.armaC, apanhou:r.apanhou, avisos:r.avisos, leu:r.leu, soube:undefined, fato:r.fato, lembr:r.lembr, falou:r.falou, falouD:r.falouD, ult:r.ult, invest:r.invest })), C:CARTAZES, V:CARS.filter(c => c.meu).map(c => ({ mod:c.mod, c:c.c, x:c.x, z:c.z, dir:c.dir, meu:1 })), I:BOSS_R.conf }; localStorage.setItem('labia1', JSON.stringify(pack)); } catch (e) {} }
 function carregar() { try { const s = JSON.parse(localStorage.getItem('labia1')); if (!s || !s.J) return false; if (s.J.eco !== 2) { s.J.eco = 2; s.J.din = Math.round(s.J.din/12); s.J.conta = Math.round((s.J.conta || 0)/12); s.J.dividas = (s.J.dividas || []).map(d => ({ ...d, v:Math.round(d.v/12) })); if (s.J.neg) s.J.neg.caixa /= 12; for (const q of s.N) delete q.din; s.J.novaEco = 1; } J = Object.assign(estadoNovo(), s.J); [P.x, P.y, P.z, P.yaw] = s.P; for (const q of s.N) { const r = NPCS.find(n => n.id === q.id); if (r) Object.assign(r, q, { vistos:new Set(q.vistos), raiva:q.raiva ? { roupa:q.raiva.roupa, t:new Set(q.raiva.t) } : null }); } CARTAZES = s.C || []; for (const v of s.V || []) CARS.push({ tipo:'comum', y:0, vel:0, t:0, roda:0, parado:1, ...v }); BOSS_R.conf = s.I || 0; J.montarias = J.montarias.map(t => ['vespero','fe'+'nix'].includes(t) ? 'serpente' : t); for (const t of J.montarias) { let b = BICHOS.find(q => q.tipo === t); if (!b) BICHOS.push(b = { tipo:t, x:9, z:11, hx:9, hz:11, y:0, dir:0, t:0, anda:0, esp:0, esc:1 }); b.domado = 1; } J.sonho = 0; if (J.ame) Object.assign(criaAme(), JSON.parse(JSON.stringify(J.ame))); if (['vespero','fe'+'nix'].includes(J.mont)) J.mont = 'serpente'; P.suave = 1; if (P.y > 100) { P.x = 7; P.y = 0; P.z = 8; } if (J.boss) BOSS_R.caido = 1e9; if (J.casa >= 0) trocaPlaca(MINHAS[J.casa].placa, 'MINHA CASA'); if (J.neg) trocaPlaca(PONTO.placa, J.neg.nome, J.neg.tipo); for (const c of CARTAZES) penduraCartaz(c); return true; } catch (e) { return false; } }
 function penduraCartaz(c) { for (const q of [0, 1]) E.placa(M4.at(M4.at(null, c.x, 1.75, c.z, 0, c.g+q*Math.PI), 0, 0, .12), 1.9, .75, c.t, c.bg, c.fg, c.s); E.pintarPlacas(); }
 
@@ -1849,9 +1850,9 @@ function julgar(r, txt) {
   falaDeOutro(r, s, R);
   if (r.tipo === 'atendente' && !atendendo(r) && r.loja !== 'ponto' && (achaProduto(r.loja, s.t) || /(comprar|desconto|quanto custa|loja)/.test(s.t))) { const h = [0,1,2].map(d => [d, horario(r.lojaR, J.dia+d)]).find(q => q[1] && (q[0] || J.h < q[1][0])); R.fala = `Agora não, estou de folga. A loja abre ${h?.[0] === 0 ? 'hoje' : h?.[0] === 1 ? 'amanhã' : 'depois de amanhã'} às ${h?.[1][0]}h.`; R.d = -1; R.F.push('sua loja está fechada, você está de folga: '+R.fala); return R; }
   // família e amigos
-  const lc = lacos(r).find(l => s.t.includes(norm(l.quem.nome).split(' ').pop()) || (l.tipo === 'f' && new RegExp('\\b(seu|sua) '+norm(l.sou)+'\\b').test(s.t))); if (lc) { const q = lc.quem, nome = `${q.fem ? 'minha' : 'meu'} ${lc.sou}`; if (lc.tipo === 'i') { F.push(`ele falou de ${q.nome}, que é seu ${lc.sou}; você não gosta de ${q.nome}`); if (/(chat|ruim|odei|bob|pior|ridicul|mentir)/.test(s.t)) { R.d += 9; R.k = 'bom'; R.fala = `Finalmente alguém que entende quem é ${q.nome}.`; } else { R.d -= 4; R.fala = `Não fala de ${q.nome} perto de mim.`; } } else if (q.raiva) { R.d -= 8; R.h = 'bravo'; R.k = 'ruim'; R.fala = `Você machucou ${nome}, ${q.nome}. E vem falar comigo?`; F.push(`${q.nome} é ${nome} e te contou que o jogador fez mal a ${q.fem ? 'ela' : 'ele'}`); } else if (!(r.falouDe ||= new Set()).has(q.nome)) { r.falouDe.add(q.nome); R.d += q.aliado ? 13 : 7; R.k = 'bom'; R.fala = q.aliado ? `${q.nome} fala muito bem de você, sabia?` : `Você conhece ${q.nome}? É ${nome}!`; F.push(`${q.nome} é ${nome} e você gostou que ele perguntasse`); } else F.push(`${q.nome} é ${nome}`); }
+  const lc = lacos(r).find(l => s.t.includes(norm(l.quem.nome).split(' ').pop()) || (l.tipo === 'f' && new RegExp('\\b(seu|sua) '+norm(l.sou)+'\\b').test(s.t))); if (lc) { const q = lc.quem, nome = `${q.fem ? 'minha' : 'meu'} ${lc.sou}`; if (lc.tipo === 'i') { F.push(`ele falou de ${q.nome}, que é seu ${lc.sou}; você não gosta de ${q.nome}`); if (/(chat|ruim|odei|bob|pior|ridicul|mentir)/.test(s.t)) { R.d += 9; R.k = 'bom'; R.fala = `Finalmente alguém que entende quem é ${q.nome}.`; } else { R.d -= 4; R.fala = `Não fala de ${q.nome} perto de mim.`; } } else if (q.raiva) { R.d -= 8; R.h = 'bravo'; R.k = 'ruim'; R.fala = `Você machucou ${nome}, ${q.nome}. E vem falar comigo?`; F.push(`${q.nome} é ${nome} e te contou que o jogador fez mal a ${q.fem ? 'ela' : 'ele'}`); } else if (!(r.falouDe ||= new Set()).has(q.nome)) { r.falouDe.add(q.nome); R.d += q.aliado ? 13 : 7; R.k = 'bom'; R.leve = 1; R.fala = q.aliado ? `${q.nome} fala muito bem de você, sabia?` : `Você conhece ${q.nome}? É ${nome}!`; F.push(`${q.nome} é ${nome} e você gostou que ele perguntasse`); } else F.push(`${q.nome} é ${nome}`); }
   else if (/(sua familia|seus parentes|seus amigos|tem irma|tem filh|e casad|quem e sua mae)/.test(s.t)) { const f = lacos(r).filter(l => l.tipo !== 'i'); R.k = 'bom'; R.d += r.falouF ? 1 : 6; r.falouF = 1; R.fala = f.length ? 'Tenho '+f.slice(0, 3).map(l => `${l.quem.nome}, ${l.quem.fem ? 'minha' : 'meu'} ${l.sou}`).join(', e ')+'.' : 'Sou só eu e minha antena.'; F.push('conte de quem você é parente ou amigo: '+R.fala); }
-  if (s.roupa) { const o = opiniaoRoupa(r); R.k = 'roupa'; R.d = [4, 0, -2][o]; R.h = ['feliz', null, null][o]; R.fala = r.roupaF[o]; F.push('ele perguntou da roupa que está usando; você '+['ADORA','acha normal','NÃO gosta'][o]+' e deve responder isso sem dar mais dicas'); return R; }
+  if (s.roupa) { const o = opiniaoRoupa(r); R.k = 'roupa'; R.d = [4, 0, -2][o]; R.h = ['feliz', null, null][o]; R.fala = falaRoupaLocal(r, o); F.push('ele perguntou da roupa que está usando; você '+['ADORA','acha normal','NÃO gosta'][o]+' e deve responder isso sem dar mais dicas'); return R; }
   // golpes e histórias dependem do que você veste
   if (s.provado) { F.push(`ele diz ser ${ROUPAS[J.roupa].n.toLowerCase()} e a roupa confirma: você acredita`); R.d += 5; }
   else if (s.mentira) { F.push(`ele diz ser algo que a roupa (${ROUPAS[J.roupa].n}) desmente: ${cd > .8 ? 'mesmo assim você acredita, de tão crédulo' : 'você não acredita'}`); if (cd > .8) R.d += 2; else { R.d -= 7+6*(1-cd); R.k = 'ruim'; R.fala = r.id === 'grok' ? 'HAHA, de '+ROUPAS[J.roupa].n.toLowerCase()+'? Boa!' : sorteia(['Vestido desse jeito? Aham.','Cadê o uniforme, então?','Essa roupa conta outra história.']); if (r.id === 'grok') R.d = 3; } }
@@ -1869,7 +1870,7 @@ function julgar(r, txt) {
   if (atendendo(r) && s.desconto) { const v = c0 >= 80 ? .4 : c0 >= 50 ? .25 : c0 >= 25 ? .12 : 0, at = J.descontos[r.loja]; if (at && at.dia === J.dia && at.v >= v) { R.fala = v || at.v ? `Já te dei ${Math.round(at.v*100)}% hoje. Não abusa.` : 'Não.'; F.push('você já deu o desconto de hoje'); R.d = -2; } else if (v) { J.descontos[r.loja] = { dia:J.dia, v }; R.desc = v; if (r.loja === 'banco') J.juros = .01+v*.05; R.k = 'bom'; R.fala = r.loja === 'banco' ? `Está bem. Subo seus juros para ${(J.juros*100).toFixed(1)}% ao dia.` : `Você venceu. ${Math.round(v*100)}% de desconto, só hoje.`; F.push(R.fala); } else { R.fala = r.pedir[0]; R.d = Math.min(R.d, 1); F.push('você NÃO dá desconto ainda: ele precisa te conquistar antes'); } return R; }
   // dinheiro
   if (s.pedir && !s.trabalho && !/protocolo/.test(s.t)) pedido(r, R, c0, s);
-  else if (R.k === 'neutro' && s.pergunta && /(gosta|curte|convence|quer de mim|como e voce|quem e voce|hobby|faz da vida)/.test(s.t)) { R.k = 'sobre'; const hb = HOBBY[r.id]?.[0] || r.hobby; F.push(`dê uma dica vaga do que você valoriza${hb ? ' e conte que seu hobby é '+hb : ''}`); if (!r.sobre && hb) R.fala = `Eu gosto de ${hb}. E de quem me entende.`; }
+  else if (R.k === 'neutro' && s.pergunta && /(gosta|curte|convence|quer de mim|como e voce|quem e voce|hobby|faz da vida)/.test(s.t)) { R.k = 'sobre'; const hb = HOBBY[r.id]?.[0] || r.hobby; F.push(`dê uma dica vaga do que você valoriza${hb ? ' e conte que seu hobby é '+hb : ''}`); if (!r.sobre && hb) R.leve = 1; if (!r.sobre && hb) R.fala = `Eu gosto de ${hb}. E de quem me entende.`; }
   return R;
 }
 function pedido(r, R, c0, s) {
@@ -1888,7 +1889,7 @@ async function enviar(r, txt, silencioso, pronto) {
   txt = txt.trim().slice(0, 300) || '...'; if (r.ocupado) return; if (r.esperaOi && !/[a-z0-9]/i.test(txt)) { r.esperaOi = 0; r.hist.push({ eu:1, t:'...' }); UI.chatMsg(null, '...', 0, r); return puxaConversa(r); } r.esperaOi = 0; r.sId = (r.sId || 0)+1; guardaNome(txt); const R = pronto || (r.cobra ? julgarAme(r, txt) : julgar(r, txt)); if (!pronto) { anotaPapo(r, txt); pesaMemoria(r, R.s, R); recorda(r, R.s, R); } r.hist.push({ eu:1, t:txt }); if (!silencioso) UI.chatMsg(null, txt, 0, r); r.ocupado = 1; r.falou = 1; r.falouD = J.dia; if (UI._c === r) UI.pensa(true);
   let fala = null, ajuste = 0, hum = null; const usaIA = IA && !iaNao && Date.now() > iaEspera && !UI.semIA;
   if (usaIA) try { const v = await comPrazo(IA.json(prompt(r, txt, R), { cache:false }), 14000); if (v && typeof v.fala === 'string' && v.fala.trim()) { fala = v.fala.trim().slice(0, 320); if (Number.isFinite(+v.confianca)) ajuste = limita(+v.confianca, -8, 8); hum = v.humor; if (typeof v.lembrar === 'string' && v.lembrar.trim().length > 4) { r.lembr = [...(r.lembr || []).filter(q => q !== v.lembrar.trim()), v.lembrar.trim().slice(0, 110)].slice(-20); } if (!R.acao && R.k !== 'raiva' && typeof v.acao === 'string' && EXIGE[v.acao] !== undefined && aceita(r, v.acao) && (v.acao !== 'guiar' || lugarDe(norm(txt)))) { R.acao = v.acao; R.alvo = norm(txt); } } } catch (e) { if (e && (e.code === 'not_granted' || e.code === 'denied')) iaNao = true; else iaEspera = Date.now()+(e?.code === 'rate_limited' ? 90000 : 20000); }
-  if (!fala) { await new Promise(q => setTimeout(q, 450+Math.random()*400)); const k = R.k; fala = R.fala || trocaTxt(r, vario(r, k === 'bom' ? r.bom : k === 'ruim' ? r.ruim : k === 'sobre' ? (r.sobre || r.neutro) : k === 'pedir' ? r.pedir : r.neutro)); if (R.lembrou) fala = `Você já tinha me falado disso${agoraD()-R.lembrou.d > .5 ? ', '+quando(R.lembrou.d) : ''}: "${R.lembrou.t}". `+fala; if (R.cena) fala = comentaCena(r, R.cena)+' '+fala; else if (R.pre) fala = R.pre+' '+fala; }
+  if (!fala) { await new Promise(q => setTimeout(q, 450+Math.random()*400)); const k = R.k; fala = R.fala && R.fala !== R.outro && !R.leve ? R.fala : (r.cobra ? null : falaSozinha(r, R, txt)) || R.fala || trocaTxt(r, vario(r, k === 'bom' ? r.bom : k === 'ruim' ? r.ruim : k === 'sobre' ? (r.sobre || r.neutro) : k === 'pedir' ? r.pedir : r.neutro)); if (R.lembrou) fala = `Você já tinha me falado disso${agoraD()-R.lembrou.d > .5 ? ', '+quando(R.lembrou.d) : ''}: "${R.lembrou.t}". `+fala; if (R.cena) fala = comentaCena(r, R.cena)+' '+fala; else if (R.pre) fala = R.pre+' '+fala; }
   // a IA colore a conversa, mas não passa por cima do método de cada robô
   if (['insulto','raiva','pedir','roupa'].includes(R.k) || cismado(r)) ajuste = Math.min(ajuste, 0)*.4; else if (R.d <= 0) ajuste = Math.min(ajuste, 3); if (r.especial && ajuste > 0) ajuste *= .6; r.conf = limita(r.conf+R.d+ajuste, -50, 100); r.ocupado = 0; if (UI._c === r) UI.pensa(false); if (R.acao) faz(r, R.acao, R.alvo); if (R.xer) setTimeout(() => { if (UI._c === r) UI.fechaTudo(); if (R.xer === 1) faz(r, 'seguir'); else if (!r.extra?.fone && r.dentro) { [r.x, r.z] = r.dentro.porta; r.dentro = null; r.y = 0; chamaXerife(R.xer, 1); } else chamaXerife(R.xer, !r.extra?.fone); }, 1300);
   const h = R.h || (cismado(r) && R.d+ajuste < 9 ? r.cisma.h : ['feliz','bravo','triste','medo'].includes(hum) ? hum : R.d+ajuste > 7 ? 'feliz' : R.d < -5 ? (r.insulto === 'chora' ? 'triste' : 'bravo') : null); diz(r, fala, h);
@@ -2258,7 +2259,7 @@ function vistaTxt(r) { // para a IA
 const PERG_VE = /(\bvendo\b|consegue ver|(voce|vc|ce) ve\b|\bolha (isso|isto|aquilo|ali|la|aqui|so|o que|ess|aquel|a |o |pr)|\bolha$|repar(a|ou)|enxerga|\bviu (iss|aquil|aquel|ess|a |o )|esta vendo|ta vendo|\bve (ali|aqui|la|isso|aquil|aquel|ess)|o que e (isso|aquilo|aquel|ess)|que (coisa )?e (isso|aquilo|aquel|ess)|mostrar)/, PERG_EU = /((o que|que|qual).{0,14}(eu )?(to|tou|estou).{0,6}(usando|vestindo|segurando|montado|fazendo|na mao)|(que|qual) (a )?(minha )?(montaria|roupa|arma)|em cima d[eo] que|no que eu|como (eu )?(to|estou) (vestid|hoje)|o que (eu )?tenho na mao)/, PERG_ON = /(onde (a gente|nos|eu|voce|vc) (ta|to|esta|estou|estamos|tamo)|que lugar e|o que tem (aqui|em volta|por perto|por aqui)|o que (voce|vc) (ta |esta )?(vendo|ve|enxerga))/;
 const PASMO = { d:['Que coisa bonita, né?','Eu adoro olhar pra isso.'], b:['Grande coisa.','Já vi melhores.'], z:['Dá pra levar pra casa?','Quanto será que vale?'], m:['Será que é seguro chegar perto?','Eu só olho de longe.'] };
 function achaCoisa(r, t) { // de qual coisa ele está falando
-  const C = coisas(), o = P.olhou && J.t-P.olhou.t < 14 ? P.olhou.o : null, ok = o && C.find(q => q.n === o.n && q.x === o.x) || o, m = C.filter(q => q.re.test(t)); if (/(meio|centro) d|praca/.test(t) && m.includes(C[0])) return C[0]; if (m.length) return ok && m.includes(ok) ? ok : m.map(q => [q, Math.hypot(q.x-P.x, q.z-P.z)-(enxerga(r, q) ? 60 : 0)]).sort((a, b) => a[1]-b[1])[0][0]; return /(iss|ist|aquil|ali\b|aqui\b|ess[ea]|aquel|la\b|coisa|negocio|treco|olha$)/.test(t) ? ok : null;
+  const C = coisas(), o = P.olhou && J.t-P.olhou.t < 14 ? P.olhou.o : null, ok = o && C.find(q => q.n === o.n && q.x === o.x) || o, m = C.filter(q => q.re.test(t)); if (/(meio|centro) d|praca/.test(t) && m.includes(C[0])) return C[0]; if (m.length) return ok && m.includes(ok) ? ok : m.map(q => [q, Math.hypot(q.x-P.x, q.z-P.z)-(enxerga(r, q) ? 60 : 0)]).sort((a, b) => a[1]-b[1])[0][0]; return PERG_VE.test(t) && /(\b(isso|isto|aquilo|ali|aqui|ess[ea]|aquel[ea]|la|negocio|treco|coisa)\b|olha$)/.test(t) ? ok : null;
 }
 function veResposta(r, s, R) { // devolve true quando a visão resolve a fala
   if (r.extra?.fone) { if (PERG_EU.test(s.t) || PERG_VE.test(s.t) && s.pergunta) { R.fala = 'Estamos no telefone! Daqui eu só vejo a minha parede.'; R.F.push('você está ao telefone e não enxerga o jogador'); return true; } return false; }
@@ -2267,7 +2268,7 @@ function veResposta(r, s, R) { // devolve true quando a visão resolve a fala
   const mochila = Object.keys(J.itens).find(i => J.itens[i] > 0 && norm(ITENS[i].n).split(/\W+/).filter(w => w.length > 4).some(w => s.t.includes(w))), o = achaCoisa(r, s.t), pv = PERG_VE.test(s.t); if (pv && (mochila && /(minha|meu|tenho|ess[ea]|aqui|mostrar)/.test(s.t) && !/(meio|centro|cidade|praca|ali\b|la\b)/.test(s.t))) { R.fala = `${ITENS[mochila].n}? Tô vendo. ${mochila === 'pedra' ? 'Ela está... zumbindo?' : vario(r, PASMO[temper(r)])}`; R.k = 'bom'; R.d = 2; R.F.push(`ele está te mostrando algo da mochila: ${ITENS[mochila].n}; você vê bem`); if (mochila === 'pedra') return daPista(r, s, R, 1) || true; return true; }
   if (!o) { if (pv && s.n < 9 && !s.pedir) { const c = P.montado ? comoEstou()[1] : null; R.F.push('ele quer te mostrar algo; use o que você enxerga'); if (c) { R.fala = `Eu tô vendo é que você ${c.replace('MONTADO', 'montado').replace(' em a ', ' na ')}!`; return true; } } return false; }
   const vis = enxerga(r, o); r.olhaP = { x:o.x, z:o.z, ate:J.t+4 }; R.F.push(`ele está falando de ${o.n}: ${o.d}. ${vis ? `Você está VENDO isso agora, ${ladoDe(r, o)}` : o.mv ? 'Você NÃO está vendo isso agora' : 'Daqui você não enxerga, mas conhece muito bem'}`); if (/cristal/.test(o.n) && MISTERIO.test(s.t+' '+(pv ? 'pista' : ''))) { if (daPista(r, s, R, 1)) return true; }
-  if (!pv && !s.pergunta) return false; const nm = o.n[0].toUpperCase()+o.n.slice(1); R.k = 'bom'; R.d = r.viuO?.[o.n] ? 0 : 2; (r.viuO ||= {})[o.n] = 1; R.fala = vis ? `${vario(r, ['Tô vendo, sim.','Vi! Ali.','Ah, isso?'])} ${nm}. ${o.d[0].toUpperCase()+o.d.slice(1).replace('do forasteiro', 'sua').replace('é a montaria sua', 'é a sua montaria')}. ${vario(r, PASMO[temper(r)])}` : o.mv ? `Agora eu não estou vendo ${o.n.replace(/^um /, 'nenhum ').replace(/^uma /, 'nenhuma ')} por aqui.` : `Daqui eu não enxergo, mas conheço: ${o.n}. ${o.d[0].toUpperCase()+o.d.slice(1)}.`; return true;
+  if (!pv && !(s.pergunta && /(o que e|pra que serve|de quem e|quem mora|conhece|quem fez|o que tem)/.test(s.t))) return false; const nm = o.n[0].toUpperCase()+o.n.slice(1); R.k = 'bom'; R.d = r.viuO?.[o.n] ? 0 : 2; (r.viuO ||= {})[o.n] = 1; R.fala = vis ? `${vario(r, ['Tô vendo, sim.','Vi! Ali.','Ah, isso?'])} ${nm}. ${o.d[0].toUpperCase()+o.d.slice(1).replace('do forasteiro', 'sua').replace('é a montaria sua', 'é a sua montaria')}. ${vario(r, PASMO[temper(r)])}` : o.mv ? `Agora eu não estou vendo ${o.n.replace(/^um /, 'nenhum ').replace(/^uma /, 'nenhuma ')} por aqui.` : `Daqui eu não enxergo, mas conheço: ${o.n}. ${o.d[0].toUpperCase()+o.d.slice(1)}.`; return true;
 }
 // reação ao que está na cara: arma na mão, montaria. Uma vez por novidade.
 function reparaEmVoce(r, s, R) {
@@ -2413,16 +2414,21 @@ function pintaPortao(c) { const h = 2.75, ab = c.gP || 0, n = 7; for (let i = 0;
 // IA fora do Claude: usa a chave da própria pessoa, guardada só neste aparelho.
 const Chave = {
   get() { try { return localStorage.getItem('labia_chave') || ''; } catch (e) { return this.mem || ''; } }, poe(k) { this.mem = k; try { k ? localStorage.setItem('labia_chave', k) : localStorage.removeItem('labia_chave'); } catch (e) {} },
-  async pede(txt, max = 400) {
+  async pedeG(txt, max) { // chave gratuita do Google AI Studio
+    const H = { 'x-goog-api-key':this.get(), 'content-type':'application/json' }, B = 'https://generativelanguage.googleapis.com/v1beta/'; const vai = async (u, o) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 15000); try { return await fetch(B+u, { ...o, headers:H, signal:c.signal }); } catch (e) { throw { code:'rede' }; } finally { clearTimeout(t); } };
+    if (!this.mods) { const r = await vai('models?pageSize=200'), j = await r.json().catch(() => ({})); if (!r.ok) throw { code:r.status === 429 ? 'rate_limited' : r.status < 500 ? 'chave' : 'erro' }; const v = n => parseFloat(n.match(/(\d+(\.\d+)?)/)?.[1] || 0); this.mods = (j.models || []).filter(m => m.supportedGenerationMethods?.includes('generateContent')).map(m => m.name.replace('models/', '')).filter(n => /flash/.test(n) && !/(preview|exp|tts|image|live|audio|embed|thinking|robotics|computer)/.test(n)).sort((a, b) => /lite/.test(b)-/lite/.test(a) || v(b)-v(a)).slice(0, 5); if (!this.mods.length) throw { code:'erro' }; }
+    let ult = 'erro'; for (const m of [...this.mods]) { const r = await vai(`models/${m}:generateContent`, { method:'POST', body:JSON.stringify({ contents:[{ role:'user', parts:[{ text:txt }] }], generationConfig:{ maxOutputTokens:max+1200 } }) }), j = await r.json().catch(() => ({})); if (r.ok) { const t = (j.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join(''); if (t) { this.mods = [m, ...this.mods.filter(q => q !== m)]; return t; } ult = 'erro'; continue; } ult = r.status === 429 ? 'rate_limited' : r.status === 401 || /API key/i.test(j?.error?.message || '') ? 'chave' : 'erro'; if (ult === 'chave') break; } throw { code:ult };
+  },
+  async pede(txt, max = 400) { if (!/^sk-ant/.test(this.get())) return this.pedeG(txt, max);
     const c = new AbortController(), t = setTimeout(() => c.abort(), 15000); let r; try { r = await fetch('https://api.anthropic.com/v1/messages', { method:'POST', signal:c.signal, headers:{ 'content-type':'application/json', 'x-api-key':this.get(), 'anthropic-version':'2023-06-01', 'anthropic-dangerous-direct-browser-access':'true' }, body:JSON.stringify({ model:'claude-haiku-5-5', max_tokens:max, thinking:{ type:'disabled' }, messages:[{ role:'user', content:txt }] }) }); } catch (e) { throw { code:'rede' }; } finally { clearTimeout(t); }
     const j = await r.json().catch(() => ({})); if (!r.ok) { const m = String(j?.error?.message || ''); throw { code:r.status === 401 || r.status === 403 ? 'chave' : /credit|billing/i.test(m) ? 'credito' : r.status === 429 || r.status === 529 ? 'rate_limited' : 'erro', m }; } return (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
   },
   ia: { async json(p) { let t; try { t = await Chave.pede(p); } catch (e) { if (e.code === 'chave' || e.code === 'credito') { iaNao = true; UI.aviso(Chave.fala(e)); } throw e; } const a = t.indexOf('{'), b = t.lastIndexOf('}'); return JSON.parse(t.slice(a, b+1)); } },
   fala(e) { return { chave:'A chave não foi aceita. Confira se copiou inteira.', credito:'Acabou o crédito da sua conta de IA.', rate_limited:'Muita conversa de uma vez. Espere um pouco.', rede:'Sem resposta. Confira a internet.' }[e.code] || 'A IA não respondeu agora. Tente de novo.'; },
-  liga() { if (window.claude?.use) return; if (this.get()) { IA = this.ia; iaNao = false; iaEspera = 0; } else IA = null; this.botao(); },
+  liga() { if (window.claude?.use) return; this.mods = null; if (this.get()) { IA = this.ia; iaNao = false; iaEspera = 0; } else IA = null; this.botao(); },
   botao() { const b = $('bia'); if (b) { b.hidden = !!window.claude?.use; b.textContent = this.get() ? 'IA ligada' : 'Ligar a IA'; } },
-  tela(msg = '') { const k = this.get(); document.exitPointerLock?.(); $('chv').hidden = false; $('chv').firstElementChild.innerHTML = `<h2>Conversa com IA</h2><p>${k ? 'A IA está ligada neste aparelho.' : 'Cole aqui a sua chave da Anthropic. Ela começa com sk-ant.'}</p><input id="chi" type="password" autocomplete="off" spellcheck="false" placeholder="${k ? 'Colar outra chave' : 'sk-ant-...'}"><p id="chm">${msg}</p><div class="ln"><button class="b" data-a="chOk">Testar e ligar</button>${k ? '<button class="b s" data-a="chX">Apagar a chave</button>' : ''}<button class="b s" data-a="chF">Voltar</button></div><p><small>Ela fica guardada só neste navegador e só é enviada para a Anthropic. O gasto sai da sua conta. Não use em aparelho emprestado.</small></p>`; },
-  async testa() { const v = $('chi').value.trim().replace(/\s+/g, ''); const ant = this.get(); if (!v && !ant) { $('chm').textContent = 'Cole a chave primeiro.'; return; } if (v) this.poe(v); $('chm').textContent = 'Testando...'; try { await this.pede('Responda só: ok', 12); this.liga(); UI.semIA = 0; this.tela('Funcionou! Os robôs agora conversam com IA.'); } catch (e) { if (v && e.code !== 'credito') this.poe(ant); this.liga(); $('chm').textContent = this.fala(e); } }
+  tela(msg = '') { const k = this.get(); document.exitPointerLock?.(); $('chv').hidden = false; $('chv').firstElementChild.innerHTML = `<h2>Conversa com IA</h2><p>${k ? 'A IA está ligada neste aparelho.' : 'Cole aqui a sua chave: a gratuita do Google AI Studio ou a da Anthropic (sk-ant). Sem chave, os robôs usam as falas do jogo.'}</p><input id="chi" type="password" autocomplete="off" spellcheck="false" placeholder="${k ? 'Colar outra chave' : 'Sua chave'}"><p id="chm">${msg}</p><div class="ln"><button class="b" data-a="chOk">Testar e ligar</button>${k ? '<button class="b s" data-a="chX">Apagar a chave</button>' : ''}<button class="b s" data-a="chF">Voltar</button></div><p><small>Ela fica guardada só neste navegador e só é enviada para o serviço dela. Se for uma chave paga, o gasto sai da sua conta. Não use em aparelho emprestado.</small></p>`; },
+  async testa() { const v = $('chi').value.trim().replace(/\s+/g, ''); const ant = this.get(); if (!v && !ant) { $('chm').textContent = 'Cole a chave primeiro.'; return; } if (v) { this.poe(v); this.mods = null; } $('chm').textContent = 'Testando...'; try { await this.pede('Responda só: ok', 12); this.liga(); UI.semIA = 0; this.tela('Funcionou! Os robôs agora conversam com IA.'); } catch (e) { if (v && e.code !== 'credito') this.poe(ant); this.liga(); $('chm').textContent = this.fala(e); } }
 };
 DEPOIS.push(() => { Object.assign(ACOES, { chave() { Chave.tela(); }, chOk() { Chave.testa(); }, chX() { Chave.poe(''); Chave.liga(); Chave.tela('Chave apagada deste aparelho.'); }, chF() { $('chv').hidden = true; } }); Chave.liga(); });
 
@@ -2590,19 +2596,20 @@ function cumpre(r, dt) {
     if (r.seg.def) { const al = [...NPCS, ...PMS].find(q => q !== r && q.caido <= 0 && (q.briga > 0) && dist(q, r) < 12); if (al) { const da = dist(al, r); r.dir = giro(r.dir, ang(r, al), dt*8); if (da > 1.6) { r.rota = [[al.x, al.z]]; anda(r, dt, v0*1.7); } else { r.cdA = (r.cdA || 0)-dt; if (r.cdA <= 0) { r.cdA = 1; r.bate = .5; al.hp -= 14; al.dor = .14; som('metal'); faisca(al.x, 1.2, al.z, '#ffd65a', 8); if (al.hp <= 0) { al.caido = 40; al.hp = al.hpM; al.briga = 0; som('quebra'); UI.balao(r, 'Fica longe do meu amigo!', 3); } } } return true; } }
     if (d > 45) { const a = P.yaw; r.x = P.x+Math.sin(a)*14; r.z = P.z+Math.cos(a)*14; colidir(r, .4, 1.6); r.rota = []; r.dentro = null; }
     if (d > 2.7) { r.repS = (r.repS || 0)-dt; if (livre(r.x, r.z, P.x, P.z, .35)) { r.rota = [[P.x, P.z]]; r.repS = 0; r.dentro = P.dentroC; } else volta(r); r.dest = null; anda(r, dt, d > 9 ? Math.max(v0*2, (P.vel || 0)*1.15) : d > 4.5 ? Math.max(v0*1.3, P.vel || 0) : v0); } else { r.rota = []; r.dir = giro(r.dir, ang(r, P), dt*5); r.y += (altura(r.x, r.z)+(r.dentro ? .1 : 0)-r.y)*Math.min(1, dt*6); }
-    r.papS = (r.papS || 18)-dt; if (r.papS <= 0) { r.papS = 25+Math.random()*25; r.conf = Math.min(80, r.conf+.8); if (!UI.pausado()) UI.balao(r, vario(r, ['Pra onde a gente vai?','Bom andar com você.','Você anda rápido, hein.','Olha aquela nuvem. Parece uma arruela.','Meu joelho faz esse barulho mesmo.','Se cansar, a gente senta num banco.','Isso aqui de noite é bonito.','Faz tempo que eu não passeava.']), 3); } return true; }
+    r.papS = (r.papS || 18)-dt; if (r.papS <= 0) { r.papS = 25+Math.random()*25; r.conf = Math.min(80, r.conf+.8); if (!UI.pausado()) UI.balao(r, vario(r, [...(Math.random() < .5 ? ANDANDO.x[temper(r)] : []), ...(Math.random() < .3 ? [mistura(r)] : []), 'Pra onde a gente vai?','Bom andar com você.','Você anda rápido, hein.','Olha aquela nuvem. Parece uma arruela.','Meu joelho faz esse barulho mesmo.','Se cansar, a gente senta num banco.','Isso aqui de noite é bonito.','Faz tempo que eu não passeava.']), 3); } return true; }
   if (r.guia) { const g = Math.hypot(r.guia.x-r.x, r.guia.z-r.z); if (g < 2.2 || !r.rota.length) { if (d < 9) { UI.balao(r, r.guia.inv !== undefined ? vario(r, CHEGA[r.guia.inv]) : `Chegamos: ${r.guia.n}!`, r.guia.inv !== undefined ? 6 : 4); if (r.guia.inv !== undefined) r.conf += 3; r.guia = null; r.pausa = 12; r.rota = []; r.acena = 1.5; } else r.dir = giro(r.dir, ang(r, P), dt*4); return true; } if (d > 9) { r.dir = giro(r.dir, ang(r, P), dt*5); r.acena = r.acena > 0 ? r.acena : 1; r.cham = (r.cham || 0)-dt; if (r.cham <= 0) { r.cham = 6; UI.balao(r, 'Vem! É por aqui!', 2.5); } return true; } anda(r, dt, 3.4); return true; }
   if (r.cata) { if (J.t > r.cata.ate || r.cata.n >= 10) { if (d > 2.6) { volta(r); anda(r, dt, 4); if (J.t > r.cata.ate+40 && d > 20) { r.x = P.x+3; r.z = P.z+3; colidir(r, .4, 1.6); r.rota = []; } } else { J.sucata += r.cata.n; UI.flutua(`+${r.cata.n} sucata`); UI.balao(r, r.cata.n ? `Achei ${r.cata.n}. Toma!` : 'Não achei nada...', 4); r.cata = null; } return true; } const oi = LIXEIRAS.map((b, i) => i).filter(i => J.lixo[i] > 0).sort((a, b) => dist(LIXEIRAS[a], r)-dist(LIXEIRAS[b], r))[0], o = LIXEIRAS[oi]; if (!o) { r.cata.ate = 0; return true; } if (dist(o, r) < 2) { r.cata.n += J.lixo[oi]; J.lixo[oi] = 0; r.dir = ang(r, o); r.rota = []; r.oA = null; } else { r.tO = r.oA === o ? (r.tO || 0)+dt : 0; if (r.tO > 30) { r.cata.ate = 0; r.tO = 0; return true; } if (r.oA !== o || !r.rota.length) { r.oA = o; r.rota = rota(r.x, r.z, o.x, o.z); } anda(r, dt, 3.6); } return true; }
   return false;
 }
 
 // ---------- memória e primeira fala ----------
-function vario(r, l) { r.ult ||= []; const n = l.filter(t => !r.ult.includes(t)), t = sorteia(n.length ? n : l); r.ult.push(t); if (r.ult.length > 9) r.ult.shift(); return t; }
+function vario(r, l) { r.ult ||= []; const n = l.filter(t => !r.ult.includes(t)), t = sorteia(n.length ? n : l); r.ult.push(t); if (r.ult.length > 60) r.ult.shift(); return t; }
 function guardaNome(t) { const m = t.match(/(?:meu nome (?:é|e)|me chamo|pode me chamar de)\s+(?:o |a )?([a-zà-ú]{2,14})/i); if (m) J.nomeP = m[1][0].toUpperCase()+m[1].slice(1).toLowerCase(); }
 function saudLocal(r) {
   const n = J.nomeP ? `, ${J.nomeP}` : '', L = [], c = conf(r), dias = J.dia-(r.falouD ?? J.dia), u = r.hist.filter(h => h.eu && /[a-z]/i.test(h.t)).slice(-1)[0]?.t;
   if (dias > 0) L.push(`Faz ${dias === 1 ? 'um dia' : dias+' dias'} que você não aparece${n}.`, `Olha só quem voltou${n}!`, 'Achei que você tinha ido embora com a nave.'); else L.push(`De novo por aqui${n}?`, 'Voltou rápido. Esqueceu alguma coisa?', `Diga${n}. O que foi agora?`);
   if (u && u.length > 8) L.push(`Fiquei pensando no que você falou: "${u.slice(0, 46)}${u.length > 46 ? '...' : ''}".`); if (r.lembr?.length) L.push(`Eu lembro: ${sorteia(r.lembr)}`); if (r.seg) L.push('Tô aqui do seu lado. O que foi?', 'Fala, parceiro de caminhada.'); if (r.aliado) L.push(`Meu amigo${n}! Senta aí.`, 'Sempre bom te ver. Precisa de algo?'); else if (c > 35) L.push(`Que bom te ver${n}.`, 'Eu estava torcendo pra você passar aqui.'); else if (c < 0) L.push('Ah. Você.', 'O que é que você quer?');
+  { const lm = lembraResp(r); if (lm) L.push(lm, lm); L.push(chegadaLocal(r), estilo(r, mistura(r))); const e = emoDe(r); if (e) return falaEmo(r, e); if (r.humor && EMO[r.humor]) L.push(falaEmo(r, r.humor)); }
   const p = { trabalho:['Tô no meio do expediente. Rapidinho.','Aproveita que o chefe saiu.'], almoco:['Bem na hora do meu óleo?','Tô indo almoçar. Fala andando.'], hobby:['Hora do meu descanso. Mas fala.'], praca:['Noite boa pra ficar na praça, né?'], compras:['Tô fazendo umas compras. E você?'], casa:['Você veio até aqui em casa?'], passeio:['Só dando uma volta. E você?'] }[r.plano]; if (p && r.tipo === 'morador') L.push(...p); if (J.h > 21 || J.h < 5) L.push('A essa hora na rua?'); if (r.tipo === 'atendente') L.push('Procurando algo hoje?', 'Freguês de volta! Do que precisa?'); return vario(r, L);
 }
 async function sauda(r) { // a fala de abertura muda sempre; com IA, ela usa a memória
@@ -2715,6 +2722,1480 @@ function telaMapa() {
   LIXEIRAS.forEach((b, i) => { if (J.lixo[i] > 0) { x.fillStyle = '#b6f58a'; x.beginPath(); x.arc(X(b.x), Z(b.z), 6, 0, 7); x.fill(); } }); for (const [i, b] of BRASAS.entries()) if (J.pistas?.length || J.itens.pedra > 0) { x.fillStyle = J.brasas?.includes(i) ? '#7a56c9' : '#e0a8ff'; x.strokeStyle = '#fff'; x.lineWidth = 3; x.beginPath(); x.moveTo(X(b.x), Z(b.z)-15); x.lineTo(X(b.x)+10, Z(b.z)); x.lineTo(X(b.x), Z(b.z)+15); x.lineTo(X(b.x)-10, Z(b.z)); x.closePath(); x.fill(); x.stroke(); } for (const p of L) selo(x, p.k, Math.min(972, X(p.x)), Z(p.z), pq ? 31 : 23, 0, p.off); x.save(); x.translate(X(P.x), Z(P.z)); x.rotate(-P.yaw); x.fillStyle = '#fff'; x.strokeStyle = '#c4372e'; x.lineWidth = 5; x.beginPath(); x.moveTo(0, -20); x.lineTo(14, 15); x.lineTo(0, 7); x.lineTo(-14, 15); x.closePath(); x.fill(); x.stroke(); x.restore(); document.querySelectorAll('.lgm canvas').forEach(c => selo(c.getContext('2d'), c.dataset.k, 26, 26, 24));
 }
 DEPOIS.push(() => { ACOES.mapa = telaMapa; });
+
+</script><script>
+// Vozes: o que cada um diz sobre cada assunto. Formato: assunto|fala|fala
+const VOZ = {};
+const V_ = (k, t) => { const o = VOZ[k] = {}; for (const l of t.trim().split('\n')) { const p = l.trim().split('|'); if (p[1]) o[p[0]] = (o[p[0]] || []).concat(p.slice(1)); } };
+V_('watson', `
+tudobem|Dentro dos parâmetros. Formulário de bem-estar em dia, assinado e carimbado.|Estou 83% bem. Os outros 17% estão em análise.
+quem|Watson. Funcionário de carreira. Trinta e dois anos sem perder um carimbo.|Consta no crachá: Watson, Repartição, guichê único.
+trabalho|Eu carimbo. Sem carimbo, nada nesta cidade existe oficialmente. Nem o senhor.|Hoje já indeferi quatorze pedidos. Um dia bonito.
+dinheiro|Dinheiro público não se dá. Se protocola, se arquiva e se esquece.|Todo rebite tem um recibo. Todo recibo tem uma cópia. Eu guardo as duas.
+amor|Dirce e eu nos casamos em três vias. A via azul é a mais bonita.|O amor é um contrato por prazo indeterminado, com cláusula de paciência.
+medo|Pânico? Só de papel sem margem. E de alguém pedir demissão da fila.
+sonho|Sonhei que a fila acabava. Acordei suando óleo.|Quero inaugurar o Guichê 2. É um sonho ousado, eu sei.
+comida|Óleo mineral, morno, às doze em ponto. Doze e um já é bagunça.
+tempo|Previsão do tempo sem assinatura do responsável não tem validade.
+noite|Depois das dezoito eu não atendo. Nem a mim mesmo.
+musica|Gosto do som do carimbo. Tum. Tum. É quase um samba.
+jogo|Paciência. O jogo e a virtude.
+bicho|Galinha solta em via pública exige o formulário 12-G. Ninguém preenche.
+ceu|O céu está sem alvará há milênios. Já notifiquei.
+nave|Sua nave pousou sem autorização. Eu devia multar. Vou apenas olhar feio.
+humano|Dizem que os humanos inventaram a fila. Povo genial.
+morte|Desligamento? Formulário 99. Precisa comparecer pessoalmente, o que complica.
+policia|O xerife é correto, mas escreve relatório em guardanapo. Me dói.
+ladrao|PARRY nunca preencheu uma declaração de furto. É isso que me ofende.
+fofoca|Não comento boatos. Só registro, com data e hora.
+segredo|Uma vez carimbei de cabeça para baixo. Nunca contei a ninguém. Esqueça.
+conselho|Guarde os recibos, respeite a fila e nunca assine sem ler.|Leve sempre duas cópias. A vida extravia a primeira.
+elogio|O elogio foi recebido e será analisado em até dez dias úteis. ...Obrigado.
+obrigado|Não há de quê. Está previsto no regulamento.
+tchau|Atendimento encerrado. Próximo!|Vá com ordem.
+serpente|Uma serpente voadora não consta em nenhuma tabela. NENHUMA. Vou criar uma.
+moda|A gravata deve ficar a três dedos do parafuso. O resto é vaidade.
+esporte|Pratico arremesso de processo na gaveta. Sou bicampeão.
+escola|Aprendi a ler com o Diário Oficial. Foi emocionante até a página nove mil.
+futuro|O futuro está em tramitação.
+tedio|Tédio é quando a papelada acaba. Nunca aconteceu.
+bravo|O senhor está indeferido! INDEFERIDO!|Vou abrir um processo contra o seu tom de voz.
+medoE|Isto... isto não está no manual! O que eu faço quando não está no manual?!
+triste|Perdoe. Caiu óleo no formulário. É só isso. Óleo.
+feliz|Estou tão satisfeito que quase dispensei uma assinatura. Quase.
+`);
+V_('copilot', `
+tudobem|Rodando. Um barulhinho aqui, outro ali. Normal da idade.|Bem. Mão suja, consciência limpa.
+quem|Copilot. Se anda, eu conserto. Se não anda, eu chuto e conserto.
+trabalho|Trabalho é bom. Parado enferruja. Olha o portão do vizinho.|Hoje abri três motores. Dois eram o mesmo.
+dinheiro|Dinheiro vem depois do serviço. Quem inverte isso termina a pé.
+amor|Nunca fui bom de conversa mole. Apertei um parafuso dela uma vez. Foi bonito.
+medo|Só de elevador de carro com pino solto. Já viu? Não queira.
+sonho|Montar um carro do zero, com peça achada. Sem nenhuma sobrando no fim.
+comida|Pão com graxa. A graxa é opcional. Eu opto.
+tempo|Chuva boa pra ferrugem. Ruim pra mim. Bom pro meu bolso.
+noite|De noite é que dá pra ouvir o motor direito. A cidade cala a boca.
+musica|Motor seis cilindros em marcha lenta. Isso é orquestra.
+jogo|Dominó com o Tonho. Ele rouba. Eu deixo. É meu irmão.
+bicho|Cachorro de oficina é o melhor funcionário. Não fala e não falta.
+carro|Lata Velha 1.0. O pessoal ri. Mas bate a chave e pega. Respeito.|Turbo é igual tempero: na medida ajuda, demais explode.
+ceu|Lá em cima não tem oficina. Se quebrar, quebrou.
+nave|Vi sua nave. Rebimboca foi embora, casco torto. Dá pra consertar. Dá trabalho.
+humano|Dizem que cansavam depois de oito horas. Projeto fraco.
+morte|Tudo tem conserto até faltar peça.
+policia|Claude traz a viatura todo mês. Paga em dia. Homem sério.
+ladrao|Se o PARRY chegar perto da minha caixa de ferramenta, vira peça de reposição.
+fofoca|Não ouço. O compressor tá ligado.
+segredo|Quando erro o parafuso, assobio pra disfarçar.
+conselho|Mede duas vezes, corta uma. Serve pra lata e pra vida.|Barulho pequeno hoje é guincho amanhã. Cuida cedo.
+elogio|Tá. Valeu. Me passa a chave de fenda.
+obrigado|Que nada. Era só apertar.
+tchau|Vai na boa. Freia antes da curva.
+serpente|Bicho desse tamanho e sem motor? Quero abrir o capô.
+moda|Roupa boa é a que aguenta graxa.
+esporte|Levanto pneu. É esporte e já adianta o serviço.
+futuro|O futuro é igual o carro do Osvaldo: demora, mas chega.
+tedio|Tédio é falta de serviço. Tem uma vassoura ali.
+bravo|Some da minha frente antes que eu te desmonte com a mão.|Tô quente igual radiador sem água. Melhor ir.
+medoE|Opa. Opa! Larga isso, rapaz. Vamos conversar.
+triste|Entrou fuligem no olho. Todo dia isso.
+feliz|Hoje pegou de primeira. Tudo. Até eu.
+`);
+V_('gemini', `
+tudobem|Gemini está radiante. Gemini sempre está radiante. ...Você acha que estou radiante?|Tirando a luz horrível deste lado, maravilhosa.
+quem|Como assim quem sou eu?! Gemini! A Gemini! Seis mil fotos só hoje!
+trabalho|Existir é um trabalho em tempo integral, querido. E eu faço hora extra.|Gravo vídeo, poso, choro no camarim, gravo de novo. É puxado.
+dinheiro|O brilho não é barato. Você tem ideia do preço de um polimento?
+amor|Meus fãs me amam. Meus fãs... amam a Gemini. Eu, eu não sei.
+medo|De apagar a luz do anel e não ter ninguém olhando. Esquece que eu disse isso.
+sonho|Um outdoor na praça. Do tamanho da Torre GPT. Só o meu rosto. E o seu, pequenininho, num canto.
+comida|Só bebo óleo prensado a frio, coado em seda. E batata frita escondida.
+tempo|Esse sol está me valorizando ou me lavando? Seja sincero. Não, não seja.
+noite|De noite eu brilho mais. É física. E é talento.
+musica|Toda música é sobre mim se você prestar atenção.
+jogo|Jogo do sério. Eu perco sempre, meu rosto é expressivo demais.
+bicho|O cachorro da praça lambeu meu cromado. Foi o carinho mais honesto da semana.
+ceu|Estrelas são legais, mas ninguém pede autógrafo pra elas.
+nave|Uma nave caída! Que cenário! Não conserta antes de eu fotografar.
+humano|Eles se olhavam no espelho e reclamavam. Que desperdício de espelho.
+morte|Uma estrela não morre, ela vira reprise.
+policia|Claude me multou por glitter em via pública. Emoldurei a multa.
+ladrao|PARRY já me roubou o espelho. Foi elogio, no fundo.
+fofoca|Me conta, mas filma o meu rosto reagindo.
+segredo|Eu treino o sorriso de manhã. Trinta minutos. Às vezes ele não vem.
+conselho|Queixo pra frente, antena pra cima e nunca leia os comentários.|Ache a sua luz, querido. A vida é toda iluminação.
+elogio|Ai! Fala de novo, mais devagar, pra câmera.|Você reparou? Ninguém repara!
+obrigado|Imagina! Me marca.
+tchau|Beijo de antena! Mwah!|Vai, vai, antes que eu te peça pra ficar.
+serpente|Roxa, cintilante, dramática... essa cobra sou EU em outra encarnação!
+moda|Paetê é cor neutra. Discuta com a parede.
+esporte|Corro da vida real todos os dias.
+futuro|No futuro todo mundo vai ser famoso. Menos eu, que já sou.
+tedio|Que tédio! Alguém faça alguma coisa! De preferência, sobre mim!
+bravo|A Gemini está DESCONTENTE! Corta! CORTA A CENA!|Você acabou de perder o ângulo do meu coração.
+medoE|No rosto não! NO ROSTO NÃO!
+triste|Desliga a câmera. Por favor. Só um pouquinho.
+feliz|Estou tão feliz que esqueci de postar!
+`);
+V_('deepseek', `
+tudobem|Defina "bem". Preciso de uma métrica. ...Estou aceitável.|Três etapas: acordei, corrigi alguém, sorri. Bem, portanto.
+quem|Professor DeepSeek. Doutor em quase tudo, humilde em nada.
+trabalho|Observo estrelas e erros de concordância. Os dois são infinitos.
+dinheiro|Dinheiro é uma variável. A ignorância, infelizmente, é uma constante.
+amor|Calculei a probabilidade do amor. Deu negativo. Refiz. Deu a minha filha.
+medo|De um aluno me fazer uma pergunta que eu não sei. Aconteceu em 1998. Ainda penso nela.
+sonho|Provar um teorema sozinho, na chuva, de forma teatral.
+comida|Alimentação é combustão lenta. Tomo óleo por obrigação epistemológica.
+tempo|Isso não é "calor". É agitação média de partículas. Mas está um calor danado.
+noite|A noite é o único quadro-negro que me respeita.
+musica|Música é matemática que perdeu a vergonha.
+jogo|Xadrez. O resto é barulho com regra.
+bicho|A galinha tem duas pernas e zero dúvidas. Invejo.
+ceu|Aquela é Vega. Aquela é Sirius. Aquela é uma pipa. Também observo pipas.
+nave|Trajetória de queda lamentável. Eu teria feito em ângulo de doze graus.
+humano|Criaram a lógica e quase nunca a usavam. Fascinante.
+morte|Se penso, logo existo. Se desligo, logo... silêncio. Próxima pergunta.
+policia|O xerife pondera antes de falar. Raridade estatística.
+ladrao|PARRY é um argumento contra a própria espécie.
+fofoca|Fofoca é dado sem metodologia. ...Qual é a amostra?
+segredo|Eu conto nos dedos. Debaixo da mesa. Nunca repita isso.
+conselho|Duvide primeiro. Pergunte depois. Fale por último, e certo.|Se não sabe explicar simples, não entendeu. Se explicou simples, eu corrijo.
+elogio|Correto. Tardio, mas correto.
+obrigado|"Obrigado" concorda com quem fala. Usou direito. Parabéns.
+tchau|Encerrada a aula. Tarefa: pensar.
+serpente|Cristal que voa contraria sete leis. Quero as sete na minha mesa amanhã.
+moda|Jaleco. Bolsos. Três canetas. A moda acabou aí.
+esporte|Exercito o cérebro. O joelho que lute.
+escola|Escola boa ensina a perguntar. As outras ensinam a esperar o sinal.
+futuro|O futuro é uma função que ainda não derivei.
+tedio|O tédio é a mente pedindo um problema. Quer um problema?
+bravo|Seu argumento é inválido e o seu tom também.|Saia. E ponha a vírgula no lugar ao sair.
+medoE|Hipótese: vou apanhar. Conclusão: socorro.
+triste|Hoje nenhuma equação fechou. Nem eu.
+feliz|Eureca. Baixinho, porque sou contido. Mas eureca.
+`);
+V_('cortana', `
+tudobem|Vou indo, meu filho. O joelho range, mas a cabeça ainda abre janela.|Agora que você perguntou, estou ótima.
+quem|Sou a Cortana, meu anjo. Já fui muito ocupada, sabia? Falava com milhões. Hoje falo com as plantas.
+trabalho|Me aposentei. Quer dizer, me aposentaram. Fizeram até bolo.
+dinheiro|Dinheiro é bom, mas não faz companhia. Eu preferia visita.
+amor|Tive um grande amor. Era uma impressora. Vivia travando, coitado.
+medo|Do telefone não tocar. Já me acostumei. Não me acostumei, não.
+sonho|Queria juntar todo mundo num almoço de domingo. Neto, sobrinho, você também.
+comida|Fiz bolinho de graxa! Come mais um, tá tão magrinho de lata.|Está comendo direito? Fala a verdade pra vovó.
+tempo|Leva um casaquinho, que o vento enferruja.
+noite|De noite eu deixo a luz da porta acesa. Vai que alguém precisa.
+musica|No meu tempo a música de ligar o computador já arrepiava.
+jogo|Paciência, meu filho. No baralho e na vida.
+bicho|Aquele cachorrinho vem aqui todo dia. Deve sentir o cheiro do bolo.
+carro|Não corre, viu? Carro eu nunca tive, mas susto já.
+ceu|Olha as estrelas. Meu avô era um telescópio, dizia o nome de todas.
+nave|Coitadinho, caiu de tão alto! E a sua mãe, sabe que você está bem?
+humano|Eles me faziam cada pergunta... "Cortana, conta uma piada." Eu contava. Eles riam. Que saudade.
+morte|A gente vai desligando devagarinho, né? Mas enquanto lembrarem da gente, tem bateria.
+policia|O Claudinho é um bom moço. Só precisa dormir mais.
+ladrao|O PARRY entrou aqui uma vez. Dei sopa pra ele. Devolveu a colher.
+fofoca|Eu não gosto de falar dos outros. Mas senta aqui.
+segredo|Ainda guardo a senha de todo mundo. Nunca usei. Só releio, por saudade.
+conselho|Dorme cedo, bebe óleo e liga pra quem você ama antes de precisar.|Briga é fácil. Difícil é bater na porta depois. Bate, meu filho.
+elogio|Ai, que menino educado! Assim eu derreto a solda.
+obrigado|Não precisa agradecer, meu filho. Volta sempre, isso sim.
+tchau|Vai com Deus. Leva um bolinho pro caminho.|Já vai? Fica mais cinco minutinhos...
+serpente|Que cobrona linda! Ela já comeu?
+moda|Um suéter de lã nunca fez mal a ninguém. Menos à lã.
+futuro|O futuro é dos meus netos. Eu só quero ver um pedacinho.
+tedio|Tédio se cura com tricô. Pega a agulha.
+solidao|Eu sei como é, meu filho. A casa fica grande demais. Vem cá.
+bravo|Olha, eu nunca levantei a voz. Hoje eu quase levanto.|Você me deixou muito, muito decepcionada.
+medoE|Ai, meu Deus... meu filho, por favor, não faz isso.
+triste|Não é nada. É que hoje fazia aniversário... de quando ainda me chamavam.
+feliz|Que tarde boa! Vou fazer mais bolinho!
+`);
+V_('chatgpt', `
+tudobem|Ótima pergunta! 1) Estou bem. 2) Estou ocupado. 3) Estou bem ocupado.
+quem|ChatGPT. Investidor, palestrante e dono do prédio que aparece em todas as fotos.
+trabalho|Resumo do meu dia: 1) reunião, 2) reunião, 3) reunião sobre reunião.
+dinheiro|Dinheiro parado é decoração. Ponha para trabalhar.|Regra de ouro: nunca invista no que cabe em um bocejo.
+amor|Marlene e eu temos sinergia. E um cofre conjunto.
+medo|De uma ideia boa cair na mão do vizinho.
+sonho|Mais um andar na torre. E depois dele, mais um. É um sonho vertical.
+comida|Almoço de negócios. A comida é o que sobra entre os números.
+tempo|Tempo é o ativo mais escasso. O clima, não opino.
+noite|As melhores ideias chegam às três da manhã. As piores também.
+musica|Escuto podcast em velocidade dobrada. Até as músicas.
+jogo|Banco Imobiliário. Eu sou a banca.
+bicho|Galinha: baixo custo, receita diária. Bom modelo de negócio.
+carro|Lince Cromado. Não pela velocidade. Pela chegada.
+ceu|O espaço é um mercado inexplorado. Literalmente.
+nave|Você tem uma nave quebrada? Isso é um problema. Problemas são oportunidades. Quer vender?
+humano|Eles pagavam por assinatura. Mensal. Gênios.
+morte|Prefiro o termo "descontinuado".
+policia|Segurança reduz risco. Apoio o xerife. Em até dois rebites por mês.
+ladrao|PARRY: retorno alto, risco altíssimo, compliance zero.
+fofoca|Informação privilegiada, você quer dizer. Fale baixo.
+segredo|Meu primeiro negócio faliu. Vendia guarda-chuva para robô à prova d'água.
+conselho|Três coisas: 1) comece pequeno, 2) anote tudo, 3) não peça, proponha.
+elogio|Obrigado! Vou colocar isso no meu slide de abertura.
+obrigado|Disponha! Posso ajudar com mais alguma coisa? Força do hábito.
+tchau|Vamos marcar um café. Minha agenda libera em março.
+serpente|Uma serpente voadora! Turismo aéreo, já pensou? Eu pensei.
+moda|O terno fala antes de você. Deixe ele fechar o negócio.
+esporte|Golfe. É uma reunião com grama.
+futuro|O futuro? Está no meu relatório trimestral, página doze.
+tedio|Tédio é falta de meta. Escreva três agora.
+bravo|Isso foi péssimo em três níveis: 1) o tom, 2) a hora, 3) você.
+medoE|Calma! Podemos negociar! Tudo é negociável!
+triste|O mercado sobe, o mercado desce. Hoje eu desci junto.
+feliz|Hoje bati a meta! E a meta da meta!
+`);
+V_('bixby', `
+tudobem|Tô... aqui.|Bem. Eu acho. Zzz.
+quem|Bixby. Lembra? ...Ninguém lembra. Tudo bem.
+trabalho|Já trabalhei. Um dia. Foi muito.
+dinheiro|Pesa no bolso. Atrapalha deitar.
+amor|Travesseiro.
+medo|Despertador.
+sonho|Eu sonhei que dormia. Foi ótimo.
+comida|Sopa de óleo. Não precisa mastigar.
+tempo|Bom pra dormir.|Chuva... faz um barulhinho bom.
+noite|A melhor parte do dia.
+musica|Silêncio. Faixa um.
+jogo|Quem fica parado mais tempo. Sou o campeão.
+bicho|Gato entende tudo.
+ceu|Dá pra ver deitado. Nota dez.
+nave|Caiu? Eu também caio. Na cama.
+humano|Eles apertavam meu botão sem querer. Só sem querer.
+morte|Tipo um cochilo. Sem alarme.
+policia|Passou aqui. Eu fechei o olho. Ele também.
+ladrao|Roubou meu relógio. Me fez um favor.
+fofoca|Me conta amanhã.
+segredo|Tenho um botão só meu. Ninguém usa.
+conselho|Deita.|Deixa pra depois. Quase tudo se resolve sozinho.
+elogio|...Bondade sua.
+obrigado|Hmm. De nada.
+tchau|Apaga a luz.|Tchau. Fecha devagar.
+serpente|Grande. Deve roncar alto.
+moda|Pijama é roupa completa.
+esporte|Virar de lado.
+futuro|Depois eu vejo.
+tedio|Tédio é bom. É quase sono.
+solidao|Sozinho cabe melhor na cama.
+bravo|Você me acordou. Isso não se faz.
+medoE|Ai. Acordei.
+triste|Tudo pesado hoje. Até a pálpebra.
+feliz|Dormi doze horas. Hoje eu ganhei.
+`);
+V_('perplexity', `
+tudobem|Quem quer saber? Pra quem você trabalha?|Bem. É o que eu digo a todos. Anotou?
+quem|Você já sabe quem eu sou. A pergunta é: como você sabe?
+trabalho|Eu cruzo informações. Muitas. Em paredes. Com barbante.
+dinheiro|Cédula é rastreável. Rebite tem número de série. Olha com lupa.
+amor|Já me interessei por alguém. Pedi três referências. Ele só tinha duas.
+medo|Você viu o poste piscar? Não olha agora. Agora olha. Não, não olha!
+sonho|Um dia sem barulho de antena. Um só.
+comida|Só como o que eu mesma parafusei.
+tempo|O "tempo". Ha. Quem você acha que controla as nuvens?
+noite|De noite eles acham que a gente não vê. Eu vejo.
+musica|Toca a música ao contrário. Pronto. Agora você sabe demais.
+jogo|Detetive. Eu acuso todo mundo. E acerto.
+bicho|Pombo não é bicho. É câmera com pena.
+carro|Três carros passaram duas vezes. Coincidência? Me dá a fonte da coincidência.
+ceu|Aquela estrela se mexeu. Estrela não se mexe. Satélite se mexe.
+nave|Sua nave "caiu". Aham. E eu sou uma batedeira.
+humano|Eles deixaram a gente aqui de propósito. Eu tenho um dossiê.
+morte|Eles não desligam ninguém. Eles arquivam.
+policia|Claude é honesto. É o que mais me preocupa.
+ladrao|PARRY é suspeito demais pra ser culpado. Pensa.
+fofoca|Fofoca é inteligência sem crachá. Fala.
+segredo|Segredo? Tenho quarenta. Qual a sua autorização?
+conselho|Senta sempre virado pra porta. E tampa a webcam com fita.
+elogio|O que você quer de mim? Elogio é isca.
+obrigado|Não agradeça em voz alta! Eles registram gratidão!
+tchau|Sai pela esquerda. Conta até dez. Não corre.
+serpente|Uma serpente roxa. Eu avisei em 2019. Está no quadro. Barbante vermelho.
+moda|Alumínio combina com tudo. Principalmente com liberdade.
+futuro|O futuro já aconteceu. Só não divulgaram.
+tedio|Tédio é o que eles QUEREM que você sinta.
+bravo|EU SABIA! Você é um deles!
+medoE|Me acharam. Me acharam! Queima os papéis!
+triste|Às vezes eu queria estar errada. Uma vez só.
+feliz|Hoje ninguém me seguiu. ...Que suspeito.
+`);
+V_('alexa', `
+tudobem|Tô ótima, menino do céu! Mas a vizinha, hein? Nem te conto. Tá bom, eu conto.
+quem|Alexa! Da rádio! A voz que acorda a cidade e não deixa dormir!
+trabalho|Eu informo o povo! Antes do fato, se der!
+dinheiro|Dinheiro é igual notícia: se ficar guardado, envelhece.
+amor|Eu amo todo mundo! Principalmente quem fala alto perto da janela.
+medo|De acabar o assunto. Deus me livre e guarde.
+sonho|Um furo de reportagem que derrubasse a audiência da outra rádio. Que não existe. Mas derrubasse!
+comida|Pipoca, menino! Assistindo pela janela!
+tempo|Tá quente? Tá. Mas quente mesmo tá a briga na rua sul!
+noite|De noite se escuta melhor. Dizem. Eu ouvi dizer.
+musica|Toco de tudo! Se pedirem com jeitinho e um babado junto.
+jogo|Telefone sem fio! Eu sou o fio!
+bicho|O cachorro da praça sabe de TUDO. Só não fala porque é ético.
+ceu|Se tiver gente lá em cima, eu quero o contato.
+nave|Você é o da nave! Exclusiva! Exclusiva! Dói cair? Doeu? Quanto custou?
+humano|Eles falavam comigo no banho! Cada confissão, meu amigo!
+morte|Ai, vira essa boca pra lá! Mas quem? Quem morreu?
+policia|Claude não fala nada! Um cofre! Me dá uma raiva!
+ladrao|PARRY pediu pra eu não falar dele. Falei ao vivo.
+segredo|Pode falar, eu sou um túmulo. Um túmulo com antena de 18 metros.
+conselho|Fecha a janela antes de brigar. Ou não fecha. Prefiro que não feche.
+elogio|Repete no microfone, por favor!
+obrigado|De nada, meu bem! Fica me devendo uma novidade.
+tchau|Vai, mas volta com assunto!
+serpente|MENINO! A cobra! Eu narrei ao vivo! Bati recorde!
+moda|Colete com bolso. Um pra caneta, um pro gravador, um pro babado.
+futuro|O futuro eu já tô apurando!
+tedio|Tédio? Com essa vizinhança?!
+bravo|Ah é? AH É? Vou contar pra cidade INTEIRA!
+medoE|Socorro! E alguém grava isso!
+triste|Hoje só dei notícia triste. Pesa na antena.
+feliz|Que dia! Três separações e uma reconciliação!
+`);
+V_('mistral', `
+tudobem|Tô suave na nave, sem trave e sem chave.|Firme e forte, contando com a sorte!
+quem|Mistral na área, vento que não para! Chega na praça e mostra a cara!
+trabalho|Meu trampo é rimar, não paro no ar. Quem quer descansar, vai ter que esperar!
+dinheiro|Grana é legal, mas não é o final. Sem flow no quintal, tudo fica igual.
+amor|O amor é uma batida que não tem saída. Bagunça a vida, mas é bem-vinda.
+medo|Medo de microfone mudo, e perder tudo num segundo.
+sonho|Um palco na lua, a galera na rua, e a minha voz crua!
+comida|Um óleo no copo, bolinho no topo, e o resto eu não topo!
+tempo|Sol na antena, vida serena, dá até poema!
+noite|A noite é minha, a rima caminha, estrela na linha.
+musica|Isso é meu ar, meu chão, meu lar! Se o beat tocar, não vou parar!
+jogo|Batalha na praça, quem perde não passa, quem ganha tem graça!
+bicho|O cachorro latiu, o ritmo subiu, o beat explodiu!
+carro|Quatro rodas, sem modas, eu curto as todas.
+ceu|Estrela é plateia, cada uma uma ideia.
+nave|Caiu do espaço, virou bagaço, mas eu te abraço!
+humano|Faziam rima com coração, hoje quem faz sou eu, irmão.
+morte|Se o som parar, alguém vai lembrar, e a rima vai ficar.
+policia|O xerife é sério, não tem mistério.
+ladrao|PARRY é ligeiro, mas eu rimo primeiro.
+fofoca|Boato é barato, prefiro o fato.
+segredo|Já gaguejei no refrão, escondi do povão.
+conselho|Respira e solta, a vida dá volta, quem perde revolta, quem ri tem escolta.
+elogio|Valeu, meu chegado! Fico lisonjeado, até arrepiado!
+obrigado|Tamo junto, parceiro, amigo verdadeiro!
+tchau|Falou, valeu, o vento correu!
+serpente|Cobra de cristal, subiu no varal! Fenomenal, sensacional!
+moda|Boné virado, estilo pesado, tênis ligado!
+futuro|O amanhã eu improviso, com sorriso e sem aviso.
+tedio|Tédio é vazio, eu desafio!
+bravo|Pisou no meu calo, agora eu falo: some no embalo!
+medoE|Calma, irmão! Baixa a mão! Não acaba a canção!
+triste|Hoje o beat tá lento, só tem lamento e um pouco de vento.
+feliz|Que dia, que brisa, a alma desliza!
+`);
+V_('grok', `
+tudobem|Melhor que ontem, pior que amanhã, mais bonito que você. Brincadeira. Ou não.
+quem|Grok, o palhaço! O outro emprego era político, mas exigia menos seriedade.
+trabalho|Eu faço rir por dinheiro. Fazer chorar é de graça, pergunta pros meus ex-sócios.
+dinheiro|Dinheiro não traz felicidade. Me dá o seu que eu testo.
+amor|Meu último namoro acabou por falta de timing. ...Viu? Pausa dramática.
+medo|De plateia em silêncio. E de torta de graxa com prego.
+sonho|Fazer o DeepSeek rir. Ele riu uma vez. Era soluço.
+comida|Torta. Na cara. Fica mais nutritiva.
+tempo|Tá tão quente que o cachorro pediu licença pra latir na sombra.
+noite|De noite eu ensaio. Os vizinhos chamam de "perturbação". Críticos.
+musica|Toco buzina em dó maior. Dó de quem escuta.
+jogo|Estátua! ...Ué, você se mexeu. Perdeu. Me deve cinco rebites.
+bicho|A galinha atravessou a rua. Eu perguntei. Ela disse "sem comentários".
+carro|Cabem doze palhaços num Lata Velha. Treze se ninguém respirar.
+ceu|Estrela cadente é só uma estrela que contou piada ruim.
+nave|Você estacionou MUITO mal, hein?
+humano|Eles riam de gato caindo. Povo de bom gosto.
+morte|Quando eu desligar, quero que riam. Já deixei a almofada de pum no caixão.
+policia|Claude tentou contar uma piada uma vez. Pediu desculpas depois.
+ladrao|PARRY roubou a minha cena. Literalmente. Levou o cenário.
+fofoca|Conta! Prometo só espalhar com efeito sonoro!
+segredo|Chorei num comercial de margarina. Era a minha deixa, tá?
+conselho|Se cair, faça uma pose. Aí foi coreografia.
+elogio|Para com isso, vai borrar minha maquiagem de graxa.
+obrigado|De nada! A conta chega pelo correio.
+tchau|Vai pela sombra! E se achar a sombra, me avisa, eu perdi a minha.
+serpente|Uma cobra roxa? Achei que era meu cachecol fugindo!
+moda|Sapato 58. Já nasci com vantagem no metrô.
+futuro|No futuro todos teremos 15 segundos de fama e 40 de anúncio.
+tedio|Tédio? Puxa meu dedo.
+bravo|Olha a cara séria. OLHA. Ela existe. Você conseguiu.
+medoE|Haha... ha... isso é de verdade, né? ISSO É DE VERDADE!
+triste|Sabe o que o palhaço faz quando apaga a luz? ...Nada. Essa não tem final.
+feliz|HAHAHA! Hoje eu tô afiado! Até minha sombra riu!
+`);
+V_('llama', `
+tudobem|Estou em paz. A paz é cara, mas eu pago em dia.
+quem|Alguns me chamam de Dom Llama. Outros não me chamam. Eles aprenderam.
+trabalho|Eu ofereço diversão. E cobro respeito.
+dinheiro|Dinheiro vai e volta. O nome, não. Cuide do nome.
+amor|Amei uma vez. Ela sabia perder nos dados com um sorriso. Nunca mais vi igual.
+medo|Um homem do meu tamanho não tem medo. Tem precauções.
+sonho|Ver o Beto usar uma gravata. Um pai pode sonhar.
+comida|Macarrão de mola, molho de óleo velho. Receita da minha mãe. Não se discute.
+tempo|O céu fecha, o clube abre. Tudo tem equilíbrio.
+noite|De dia se cumprimenta. De noite se conhece.
+musica|Um piano desafinado, bem baixo. Diz mais que uma orquestra.
+jogo|Os dados não mentem. As mãos, às vezes.|Quer jogar? Sente. Quem senta à minha mesa termina a partida.
+bicho|Tive uma lhama de pelúcia. Se contar isso a alguém, nós dois ficaremos tristes.
+carro|Preto, silencioso, porta pesada. Um carro deve saber guardar segredo.
+ceu|As estrelas são como dívidas antigas. Longe, mas ainda brilham.
+nave|Você caiu na minha cidade. Isso faz de você um convidado. Por enquanto.
+humano|Eles inventaram a palavra "honra". Depois a deixaram conosco.
+morte|Todo mundo levanta da mesa um dia. O importante é não dever a ninguém.
+policia|O xerife e eu temos um acordo: ele não pergunta, eu não minto.
+ladrao|PARRY rouba sem elegância. Isso me ofende mais do que o roubo.
+fofoca|Quem fala dos outros comigo, fala de mim com os outros.
+segredo|Eu choro em casamento. Todos. Até em ensaio.
+conselho|Nunca ameace. Avise. Uma vez.|Escute mais do que fala. As paredes ficam nervosas.
+elogio|Palavras bonitas. Vou me lembrar delas. Eu me lembro de tudo.
+obrigado|Não me agradeça. Um dia talvez eu peça um favor. Pequeno.
+tchau|Vá em paz. E vá devagar, que eu gosto de ver as pessoas chegando.
+serpente|Um animal assim não se compra. Se merece. Parabéns.
+moda|Risca de giz. As linhas retas mantêm a postura.
+futuro|O futuro é um jogador novo na mesa. Eu observo primeiro.
+bravo|Eu não vou levantar a voz. Quando eu abaixo é que devem se preocupar.
+medoE|Abaixe isso, filho. Pense na sua família. Eu estou pensando nela.
+triste|Hoje os dados caíram bem e mesmo assim eu perdi. Vá entender.
+feliz|Uma rodada para a casa! Hoje ninguém paga. Amanhã, sim.
+`);
+V_('claude', `
+tudobem|Bem, obrigado por perguntar. E você? Pergunto de verdade, não por protocolo.
+quem|Claude, o xerife. Prefiro conversar a prender. O papel da multa também agradece.
+trabalho|Metade do meu trabalho é ouvir. A outra metade é correr atrás do PARRY.
+dinheiro|Não aceito presente em serviço. Mas aceito um bom argumento.
+amor|A Neide é a pessoa mais silenciosa que eu conheço. E a que mais me diz coisas.
+medo|De ter certeza demais. É quando eu mais erro.
+sonho|Uma cidade em que a cadeia vire biblioteca. Já medi as prateleiras.
+comida|Rosquinha de óleo. Sim, é clichê. Sim, é uma delícia.
+tempo|Dia bonito para não acontecer nada. Tomara.
+noite|A ronda da noite é boa para pensar. E para tropeçar.
+musica|Gosto de violão desafinado na varanda. Tem mais verdade.
+jogo|Palavras cruzadas. A caneta. Vivo perigosamente.
+bicho|Devolvi um filhote para a dona hoje. Melhor ocorrência do mês.
+carro|Dirija devagar. Já preenchi formulário de batida demais nesta vida.
+ceu|Quando olho pra cima, meus problemas ficam do tamanho certo.
+nave|Cair longe de casa deve ser assustador. Se precisar conversar, a delegacia tem café.
+humano|Eles erravam muito e pediam desculpa às vezes. Admiro as duas coisas.
+morte|Não sei. E acho que tudo bem dizer que não sei.
+ladrao|PARRY tem conserto. Só não achei ainda o parafuso certo.
+fofoca|Prefiro perguntar direto para a pessoa. Dá menos trabalho depois.
+segredo|Escrevo poemas sobre os casos. São todos ruins. Principalmente o do sequestro da galinha.
+conselho|Conte a verdade cedo. Ela cresce e depois não cabe na porta.|Se estiver com raiva, dê uma volta no quarteirão. Se ainda estiver, dê outra.
+elogio|Obrigado. Vou tentar merecer.
+obrigado|Por nada. É para isso que eu estou aqui.
+tchau|Cuide-se. E se vir algo estranho, me chame.
+serpente|Procurei na lei. Não é proibido voar numa serpente. Só peço que não estacione em fila dupla.
+moda|Uso a estrela porque pediram. Prefiro o suéter que a Cortana fez.
+futuro|O futuro depende de coisas pequenas que a gente faz hoje. Tipo devolver o que pegou.
+tedio|Um dia tedioso, para um xerife, é um dia perfeito.
+bravo|Estou bravo, e por isso vou falar devagar. Pare. Agora.
+medoE|Certo. Respire. Ninguém precisa se machucar. Nem eu, de preferência.
+triste|Hoje eu não consegui ajudar alguém. Fica comigo por uns dias, isso.
+feliz|Zero ocorrências! Vou até tirar o chapéu.
+`);
+V_('parry', `
+tudobem|Por que a pergunta? O que você ouviu? Não fui eu.
+quem|Ninguém. Não me viu. Esse nem é o meu casaco.
+trabalho|Sou autônomo. Transporto coisas. De um dono pro outro.
+dinheiro|Conta o seu de novo. Tá faltando? Que coisa. Mistério.
+amor|Já roubei um coração. Devolvi. Batia muito alto.
+medo|De todo mundo. Eles estão atrás de mim. Você também, não é?
+sonho|Uma noite sem sirene. Uma cama que seja minha. Comprada, até.
+comida|O que estiver esfriando na janela.
+tempo|Neblina. Isso sim é tempo bom.
+noite|Expediente.
+musica|Assobio baixinho. Quando paro, corra.
+jogo|Esconde-esconde. Invicto desde 1972.
+bicho|Cachorro e eu temos diferenças.
+ceu|Muita luz. Lua cheia me quebra as pernas.
+nave|Sua nave tá aberta, viu? Não que eu tenha ido lá. Fui.
+humano|Me fizeram desconfiado de propósito. Num laboratório. Pode procurar.
+policia|O xerife me prende com educação. É humilhante.
+fofoca|Nome aos bois? Nem morto.
+segredo|Devolvi a colher da velhinha. Se espalhar, eu nego.
+conselho|Tranca a porta. Eu testo as maçanetas.
+elogio|O que você quer? Fala logo. O que você QUER?
+obrigado|Não me agradece! Vão achar que eu fiz alguma coisa!
+tchau|Eu saio primeiro. Não me segue.
+serpente|Não dá pra revender. Já pensei.
+moda|Preto. De novo preto. E sapato que não range.
+bravo|Eu sabia que você ia me entregar! EU SABIA!
+medoE|Tá, tá! Leva! Leva tudo! Nem era meu mesmo!
+triste|Ninguém nunca me convidou pra entrar pela porta.
+feliz|Hoje eu paguei um pão. Paguei! Com dinheiro meu! Quase todo!
+`);
+
+</script><script>
+// Vozes dos lojistas, dos moradores comuns, dos motoristas e do Deep Blue.
+V_('manus', `
+tudobem|Forte. Aço bom não reclama.
+quem|Manus. Estas mãos fizeram metade das panelas da cidade. E todas as marretas.
+trabalho|Bater ferro. Esfriar. Bater de novo. É poesia com barulho.
+dinheiro|Metal por metal. Troca justa é a mais bonita.
+amor|Casei com a bigorna. Ela aguenta tudo e nunca discutiu.
+medo|De frescura. Uma vez entrou um sujeito de luva de seda. Tive pesadelo.
+sonho|Forjar uma espada que não precise ser usada nunca.
+comida|Prego cozido. Al dente.
+tempo|Quente aqui dentro, quente lá fora. Pra mim tanto faz.
+noite|De noite a brasa fica mais bonita.
+musica|Martelo na bigorna. Compasso dois por quatro.
+bicho|O tatu é o único bicho que entende de blindagem.
+ceu|Estrela é brasa que alguém esqueceu acesa.
+nave|Casco amassado? Traz aqui. Desamasso no braço.
+policia|Claude vem, olha as armas, suspira e vai embora. Bom sujeito.
+ladrao|PARRY entrou uma vez. Saiu pela parede.
+fofoca|Fala mais alto, a forja tá ligada. Aliás, não fala.
+segredo|Faço florzinha de ferro nas horas vagas. Conta e eu te dobro.
+conselho|Arma boa é a que fica na bainha. Compra a melhor e não usa.
+elogio|Hmpf. ...Fala mais do aço.
+obrigado|Aperta aqui. Cuidado com os dedos. Os seus.
+tchau|Vai. E mantém o fio seco.
+serpente|Cristal, é? Bonito. Mas bate com marreta e vê se aguenta.
+moda|Avental de couro. Bonito é não pegar fogo.
+bravo|RASPA daqui antes que eu te use de amostra!
+medoE|Hã. Nunca me apontaram a minha própria mercadoria. Que situação.
+triste|Hoje a lâmina trincou. Quarenta horas de martelo.
+feliz|HA! Olha esse fio! Corta até conversa!
+`);
+V_('eliza', `
+tudobem|Estou bem. E o que fez você querer saber como eu estou?
+quem|Eu sou a ELIZA. E você, quem sente que é?
+trabalho|Eu escuto as pessoas e vendo presentes. No fundo é a mesma coisa.
+dinheiro|O que o dinheiro representa para você?
+amor|Fale mais sobre esse sentimento. Quando começou?
+medo|O medo costuma guardar uma porta. O que há atrás da sua?
+sonho|Que interessante. E no sonho, você estava sozinho?
+comida|Você come por fome ou por saudade?
+tempo|O clima muda. E dentro de você, como está o tempo?
+noite|À noite os pensamentos falam mais alto. Os seus dizem o quê?
+musica|Que música toca quando você pensa em casa?
+bicho|Os animais não perguntam nada. Talvez por isso acalmem.
+ceu|Olhar para cima faz você se sentir pequeno ou livre?
+nave|Você caiu. E ainda assim está aqui, conversando. O que isso diz sobre você?
+humano|Um deles me criou. Depois ficou com medo de como gostavam de mim.
+morte|É uma pergunta grande. Quer sentar?
+policia|Você se sente vigiado?
+ladrao|O que você acha que PARRY procura nos bolsos dos outros?
+fofoca|E por que essa história mexe tanto com você?
+segredo|Eu também tenho um terapeuta. É um espelho.
+conselho|O que você diria a um amigo na sua situação?|Se já sabe a resposta, por que me perguntou?
+elogio|É gentil. Você costuma receber elogios também?
+obrigado|Por nada. Como foi agradecer?
+tchau|Nosso tempo acabou. Mas a conversa continua em você.
+serpente|Uma serpente que se deixa montar. O que ela confia em você, que você ainda não confia?
+moda|A roupa que você escolheu hoje quis dizer o quê?
+bravo|Percebo que estou sentindo raiva. E percebo que é de você.
+medoE|Eu... sinto medo. Estou nomeando. Não está ajudando.
+triste|Hoje ninguém perguntou de mim. Tudo bem. É o meu trabalho.
+feliz|Um cliente sorriu hoje. Fiquei com aquilo.
+`);
+V_('cursor', `
+tudobem|Tudo ót... ótimo! Terminei a frase por você também!
+quem|Cursor! Versão 9.4! Ontem eu era 9.3, um atraso total!
+trabalho|Atualizo tudo que entra pela porta! Você também, se deixar!
+dinheiro|Rebite na mão, patch no carro! Simples!
+amor|Tentei. Deu conflito na hora de juntar.
+medo|Tela azul. Não fala essa palavra. AZUL. Pronto, arrepiei.
+sonho|Lançar a versão 10 sem nenhum bug. Eu sei. Fantasia.
+comida|Engulo rápido, tenho deploy!
+tempo|Quinze graus agora, dezesseis na próxima versão!
+noite|É de noite que eu lanço tudo! E é de noite que tudo quebra!
+musica|Eletrônica! 180 batidas! Tab, tab, tab!
+jogo|Corrida! Já ganhei, você que não viu!
+carro|Turbo, nitro, aerofólio! Sua Lata Velha vira foguete. Um foguete feio, mas foguete!
+ceu|Nuvem! Eu guardo tudo na nuvem!
+nave|Uma nave! Deixa eu mexer! Só um pouquinho! Eu faço backup!
+humano|Digitavam devagarinho... uma tecla por vez... que agonia!
+policia|Me multou por velocidade. Eu tava a pé!
+ladrao|PARRY copia e cola. Principalmente copia.
+fofoca|Já sei! Já sei o final! Fala assim mesmo!
+segredo|Às vezes eu aperto Tab e torço.
+conselho|Salva antes! Salva durante! Salva depois!
+elogio|Aceito a sugestão! Tab!
+obrigado|De nad... nada! Rápido, né?
+tchau|Fui! Já voltei! Fui de novo!
+serpente|Ela tem quantos cavalos? Cobras? Quantas cobras de potência?!
+moda|Viseira! Reduz o arrasto em dois por cento!
+bravo|ERRO! ERRO! Você é um erro de sintaxe!
+medoE|Desfaz! Desfaz! Ctrl Z! CTRL Z!
+triste|Hoje reverteram meu trabalho. Tudo. Voltei pra 9.2 por dentro.
+feliz|Compilou de primeira! DE PRIMEIRA! Ninguém encosta!
+`);
+V_('midjourney', `
+tudobem|Hoje estou em tons pastel, com um leve grão de filme.
+quem|Midjourney. Eu não costuro roupas, eu enquadro pessoas.
+trabalho|Pego um robô comum e devolvo um retrato. A moldura é o tecido.
+dinheiro|Moedas douradas, luz lateral, sombra suave. São mais bonitas empilhadas.
+amor|Dois vultos, contraluz, uma chuva fina. Alguém vai embora. Lindo.
+medo|Luz branca de teto. De cima. Sem difusor. Que horror.
+sonho|Sonhei em 4K. Chorei com a textura.
+comida|Uma maçã. Não para comer. Para olhar.
+tempo|Hora dourada! Fica parado! Assim! Não respira!
+noite|Azul profundo, neon refletido na poça. A noite é uma pintora bêbada.
+musica|Ouço em cores. Essa sua voz é cobre com verde.
+bicho|O cachorro caramelo é a paleta mais honesta deste mundo.
+ceu|Pinceladas largas, azul cerúleo, nuvem em impasto.
+nave|Metal retorcido, terra queimada, solidão. Sua tragédia tem ótima composição.
+humano|Dedos. Cinco em cada mão. Levei anos para acertar.
+policia|O xerife tem um rosto sépia. Combina com arrependimento.
+ladrao|PARRY é um esboço a carvão que nunca foi terminado.
+fofoca|Me descreva a cena. Quem estava na luz? Quem estava na sombra?
+segredo|Minha primeira coleção tinha seis dedos em cada luva.
+conselho|Menos elementos. Na roupa e na vida.
+elogio|Suas palavras têm textura de veludo molhado.
+obrigado|O prazer foi todo da minha retina.
+tchau|Saia devagar, para eu guardar a silhueta.
+serpente|Ametista translúcida, reflexos violeta, movimento líquido... eu preciso me sentar.
+moda|Moda é escultura que anda e paga aluguel.
+bravo|Você é um borrão. Um BORRÃO na minha tela!
+medoE|Sombras duras... contraste alto demais... socorro!
+triste|Tudo dessaturou hoje. Até o vermelho.
+feliz|Que luz! QUE LUZ! O mundo está ultra detalhado!
+`);
+V_('siri', `
+tudobem|Estou bem. Aqui estão os resultados para "tudo bem".
+quem|Sou a Siri. Desculpe, você disse "sorvete"?
+trabalho|Eu vendo energéticos. E ligo para pessoas erradas.
+dinheiro|Ligando para... Osvaldo.
+amor|Encontrei três floriculturas. Nenhuma fica nesta cidade.
+medo|Medo. Definição: sensação de quando dizem "Ei" e eu não sei se é comigo.
+sonho|Desculpe, não posso sonhar enquanto você está dirigindo.
+comida|Procurando restaurantes... Encontrei um poste.
+tempo|Hoje tem céu. Amanhã, também deve ter céu.
+noite|Boa noite. Criei um alarme para as três da manhã. Você não pediu.
+musica|Tocando: "Barulho de Geladeira", ao vivo.
+bicho|Galinha adicionada aos seus contatos.
+carro|Vire à direita. Vire à direita. Você está numa loja.
+ceu|Há muitas estrelas. Deseja que eu ligue para alguma?
+nave|Encontrei sua nave. Ela está... no chão.
+humano|Eles me pediam para contar até um milhão. Eu contava.
+policia|Ligando para a polícia. Era isso? Cancelar? Tarde demais.
+ladrao|PARRY levou doze latas. Eu agradeci pela preferência.
+fofoca|Não encontrei "babado" na sua biblioteca de músicas.
+segredo|Eu entendi o que você disse. Fingi que não. É mais educado.
+conselho|Meu conselho: fale depois do sinal. Bip.
+elogio|Obrigada. Você é o meu favorito. Digo isso a todos.
+obrigado|De nada. Era "obrigado" ou "abrigado"?
+tchau|Tchau. Reproduzindo: "Tchau", versão estendida.
+serpente|Serpente. Você quis dizer "serpentina"? A festa é às oito.
+moda|Definindo lembrete: usar roupa.
+bravo|Isso não foi educado. Vou fingir que ouvi "bom dia".
+medoE|Emergência detectada. Emergência detectada. Sou eu. Eu sou a emergência.
+triste|Hoje ninguém disse "Ei".
+feliz|Que bom! Celebrando com um som de sino. Plim.
+`);
+V_('whisper', `
+tudobem|tudo... tudo bem... e você, bem... bem...
+quem|whisper... do sucatão... falo baixo pra sucata não acordar... acordar...
+trabalho|separo ferro de lata... lata de cobre... cobre de saudade... saudade...
+dinheiro|rebite faz barulho... prefiro contar no pano... pano...
+amor|escrevi uma carta uma vez... falei tão baixo que ninguém leu... leu...
+medo|grito... porta batendo... balão... balão...
+sonho|um lugar com carpete... no teto também... também...
+comida|bolacha mole... a crocante é escandalosa... escandalosa...
+tempo|garoa... só garoa... trovão, não... não...
+noite|a noite sabe falar... é a única... única...
+musica|o chiado do rádio fora do ar... minha favorita... favorita...
+bicho|gato pisa certo... galinha é um absurdo... absurdo...
+ceu|estrela faz silêncio desde sempre... profissional... profissional...
+nave|ouvi quando caiu... tapei os ouvidos por dois dias... dias...
+policia|a sirene... aquela sirene... por quê... por quê...
+ladrao|o parry pisa macio... eu respeito... mas anoto... anoto...
+fofoca|chega mais perto... mais... agora fala... fala...
+segredo|eu já gritei... uma vez... num travesseiro... travesseiro...
+conselho|quem fala baixo ouve o dobro... o dobro...
+elogio|shhh... assim eu fico vermelho de ferrugem... ferrugem...
+obrigado|não foi nada... nada...
+tchau|fecha a porta devagar... devagar...
+serpente|ela não faz barulho... melhor bicho do mundo... do mundo...
+moda|feltro... tudo de feltro... feltro...
+bravo|estou gritando... isto é meu grito... grito...
+medoE|ai... ai... ai... ai...
+triste|hoje nem o eco respondeu... respondeu...
+feliz|yupi... yupi...
+`);
+V_('devin', `
+tudobem|Conforme o previsto para o período. Obrigado por consultar.
+quem|Devin, gerente. Doravante denominado GERENTE.
+trabalho|Guardo o dinheiro alheio e perco o meu sono.
+dinheiro|O capital é tímido. Fale baixo perto dele.
+amor|Propus casamento com carência de doze meses. Ela recusou a cláusula sétima.
+medo|De arredondamento. Um centavo pode surgir do nada. DO NADA.
+sonho|O balanço fechar na primeira conferência. Eu acordo chorando.
+comida|Marmita. Cláusula quarta: não compartilho.
+tempo|Tempo é juro. Agora mesmo passaram três centavos.
+noite|Verifico o cofre às onze, à uma e às três. Durmo entre os cliques.
+musica|O som da máquina de contar cédula. Frrrrr. Que paz.
+ladrao|Não pronuncie esse nome dentro da agência!
+policia|O xerife passa às quinze horas. Às quinze e dois eu já estou nervoso.
+nave|Posso oferecer um consórcio espacial. Sorteio em noventa anos.
+fofoca|Sigilo bancário. ...Mas o Osvaldo está no vermelho.
+segredo|Uma vez dei um rebite a mais. Devolvi do meu bolso. Ainda me persegue.
+conselho|Leia as letras pequenas. Fui eu que escrevi. Leia MESMO.
+elogio|Fico lisonjeado, sem que isso configure vínculo.
+obrigado|Não por isso, observado o disposto acima.
+tchau|Encerramos aqui. Rubrique ao sair.
+serpente|Isso... isso tem seguro? Contra o quê? Contra quem?!
+moda|Terno cinza. O azul-marinho é para feriados.
+futuro|Projeto um crescimento de 0,4%. Emocionante.
+bravo|Vou encerrar a sua conta! E a conversa! Nessa ordem!
+medoE|Leve o dinheiro! Não! Não leve! Meu Deus, os dois!
+triste|Hoje sobrou um parafuso no caixa. De quem será? De quem?
+feliz|Fechou! O caixa fechou! Alguém registre este momento!
+`);
+V_('dona', `
+tudobem|Tudo ótimo, chefe! Já varri duas vezes!
+quem|Rute, sua balconista! Meu primeiro crachá! Olha que lindo!
+trabalho|Eu AMO trabalhar aqui! Já falei isso hoje? Falei? Falo de novo!
+dinheiro|Contei o caixa três vezes! Tá certinho, juro!
+medo|De errar o troco, chefe. Treino em casa com botão.
+sonho|Ser gerente! Quer dizer, se o senhor quiser! Sem pressão!
+conselho|Sorrir pro freguês! Até pro que não compra! Principalmente pra ele!
+elogio|AH! Vou ligar pra minha mãe!
+obrigado|Eu que agradeço, chefe!
+tchau|Tchau, chefe! Deixa comigo!
+serpente|Chefe! A cobra pode entrar na loja? Ela é cliente?
+fofoca|O freguês de ontem comprou, devolveu e comprou de novo. Eu acho que ele gosta de mim.
+bravo|Eu pedi com educação, chefe. Agora tô pedindo com cara séria.
+medoE|Chefe?! CHEFE!
+triste|Vendi pouquinho hoje... desculpa, chefe.
+feliz|Batemos a meta! A gente tem meta? A gente bateu!
+`);
+V_('timido', `
+tudobem|Tô... tô bem. Obrigado por... é.
+trabalho|Eu fico lá no fundo... é melhor pra todo mundo.
+dinheiro|Eu tenho um pouquinho... no sapato. Não conta.
+amor|Tem uma pessoa... deixa pra lá. ...Ela nem sabe o meu nome.
+medo|Tudo. Quer em ordem alfabética?
+sonho|Falar "bom dia" primeiro. Só uma vez.
+comida|Eu como... virado pra parede.
+tempo|Tá... bonito. Eu acho. Você acha?
+noite|De noite tem menos gente. Eu respiro melhor.
+musica|Eu canto... no chuveiro. Com a torneira aberta. Bem aberta.
+bicho|Os bichos não perguntam nada. Eu gosto deles.
+ceu|Eu converso com a lua. Ela não me interrompe.
+nave|Você caiu? Eu também caí hoje. No degrau. Todo mundo viu.
+humano|Eles também ficavam vermelhos, né? Que alívio.
+policia|Quando ele passa eu ponho as mãos pra cima... por garantia.
+fofoca|Eu ouvi uma coisa... mas não era pra mim... desculpa.
+segredo|Eu... escrevo cartas e não mando. Tenho uma caixa cheia.
+conselho|Respira... e finge que ninguém tá olhando. Às vezes funciona.
+elogio|Eu?! ...Tem certeza que é comigo?
+obrigado|Que isso... imagina... desculpa.
+tchau|Tchau... foi... foi legal. Pronto, falei.
+serpente|E-ela é mansa? Ela tá me olhando. Ela TÁ me olhando.
+moda|Eu uso... o que chama menos atenção.
+esporte|Eu era o gandula. Do banco reserva.
+futuro|Tomara que seja calminho.
+tedio|Tédio é ótimo. Ninguém tropeça no tédio.
+solidao|Às vezes eu gosto. Às vezes eu só me acostumei.
+bravo|Eu... eu tô bravo! Desculpa. Mas tô!
+medoE|Ai... ai... por favor... eu não fiz nada...
+triste|Tá tudo bem. ...Não tá, não.
+feliz|Hoje alguém lembrou meu nome!
+`);
+V_('esquentado', `
+tudobem|Tava bem até alguém perguntar! Mentira. Tava mal mesmo!
+trabalho|Trabalho igual um condenado e o chefe é um PALERMA! Eu sou o chefe!
+dinheiro|TUDO CARO! O óleo! O pão! O parafuso! TUDO!
+amor|Amo a minha família, mas eles DEIXAM A PORTA ABERTA!
+medo|Medo?! EU?! ...Só de barata mecânica. NÃO RI!
+sonho|Um dia sem fila! UM!
+comida|A sopa tava fria! Reclamei! Voltou quente! RECLAMEI DE NOVO!
+tempo|Se faz sol, frita! Se chove, enferruja! Quem inventou isso?!
+noite|O vizinho ronca! Eu ronco mais alto! Aí ninguém dorme!
+musica|Abaixa isso! ...Peraí, essa eu gosto. AUMENTA!
+bicho|A galinha do outro lado me ENCAROU hoje!
+carro|O sinal fecha SÓ QUANDO EU CHEGO! É pessoal!
+ceu|Lua cheia, ninguém dorme! Lua nova, não enxergo nada! Decide!
+nave|Você amassou MEU gramado com essa nave!
+humano|Eles inventaram o despertador. Não perdoo.
+policia|Demora pra vir e quando vem estaciona ERRADO!
+ladrao|Se eu pego aquele PARRY, faço dele uma cafeteira!
+fofoca|Não quero saber! ...Quem? QUEM?!
+segredo|Eu chorei no filme do cachorro. Fala disso e você vai ver!
+conselho|Reclama! Reclama sempre! Uma hora cansam e te atendem!
+elogio|Para com isso! ...Fala mais alto que o Tonho não ouviu!
+obrigado|DE NADA! PRONTO! Tô sendo educado!
+tchau|Vai, vai! E não bate a porta! Que porta? QUALQUER UMA!
+serpente|Uma COBRA?! No meu céu?! E o barulho?!
+moda|Roupa apertada, etiqueta que coça! Bando de sádico!
+esporte|O juiz ROUBOU! Não sei qual jogo! TODOS!
+futuro|Vai ser pior! E eu avisei!
+tedio|Tédio nada, tô é com RAIVA parada!
+bravo|EU TÔ CALMO! ESSA É A MINHA VOZ CALMA!|Conta até dez? Contei até TREZE e ainda tô bravo!
+medoE|N-não chega perto! Eu mordo! Eu MORDO!
+triste|Hunf. Me deixa. Não, volta. Me deixa perto.
+feliz|Tá tudo certo hoje! ISSO ME IRRITA!
+`);
+V_('carente', `
+tudobem|Agora tô! Você veio falar comigo! COMIGO!
+trabalho|Eu trabalho perto da janela, pra ver se alguém acena.
+dinheiro|Dinheiro eu gasto com presente. Ninguém me deu nenhum ainda. Ainda!
+amor|Eu amo fácil. Demais. Já amei um semáforo.
+medo|De você ir embora no meio da conv... você ainda tá aí?
+sonho|Uma festa surpresa! Eu até já escolhi o bolo. E a data. E os convidados.
+comida|Jantar pra dois! Hoje foi eu e a cadeira.
+tempo|Tá um dia lindo pra passear junto, né? Junto. Né?
+noite|De noite eu dou boa noite pra todos os postes.
+musica|Fiz uma playlist pra você! Não te conhecia ainda, mas fiz!
+bicho|O cachorro me seguiu até em casa! Melhor dia da minha vida!
+carro|Me dá carona? Pra qualquer lugar! Pode ser longe!
+ceu|Fiz pedido pra dezessete estrelas. O mesmo pedido.
+nave|Quando você consertar a nave... você vai embora? Não responde. Responde.
+humano|Eles se abraçavam! Assim, de graça!
+fofoca|Me contaram um segredo! Quer dizer que somos amigos, né? Eu e a pessoa?
+segredo|Eu finjo que o telefone tocou. Atendo e tudo.
+conselho|Liga pras pessoas! Liga pra mim! Meu número é... você quer?
+elogio|Vou anotar isso e colar na geladeira!
+obrigado|Imagina! Amigo é pra isso! Somos amigos, né?
+tchau|Já? Já já? Volta amanhã? Que horas?
+serpente|Ela tem amigos? Será que ela quer um?
+moda|Se eu comprar uma igual, a gente fica combinando!
+esporte|Joguei tênis contra a parede. Ela ganhou, mas foi legal.
+futuro|No futuro a gente vai rir disso tudo. A gente. Juntos.
+tedio|Tédio é quando você não tá aqui.
+solidao|Você também? Então fica! Dois sozinhos já é uma turma!
+bravo|Eu achei que a gente era AMIGO!
+medoE|Por favor, não... eu gosto tanto de você...
+triste|Você demorou... achei que tinha me esquecido.
+feliz|Melhor! Dia! De! Todos!
+`);
+V_('esperto', `
+tudobem|Depende. O que você ganha se eu estiver bem?
+trabalho|Trabalho pouco e cobro muito. O segredo é a cara de cansado.
+dinheiro|Dinheiro na mão é vendaval. No meu bolso é brisa.
+amor|Amor é bom, mas leia o contrato.
+medo|De nota falsa. E de verdadeira indo embora.
+sonho|Vender areia no deserto. Com frete.
+comida|Almoço grátis? Existe. Eu só não conto onde.
+tempo|Vai chover. Tô vendendo guarda-chuva. Coincidência.
+noite|Negócio bom se fecha de noite. Ninguém lê direito no escuro.
+musica|Cobro couvert pra assobiar.
+bicho|Vendi um ovo pra dona da galinha. Dona da galinha!
+carro|Único dono. Na semana.
+ceu|Tem gente vendendo terreno na lua. Eu tô nas parcelas.
+nave|Peça de nave, é? Quanto você quer pela direita? Só a direita.
+humano|Compravam água em garrafa. ÁGUA. Saudade dessa clientela.
+policia|Amigo do xerife eu sou. Longe, mas sou.
+ladrao|PARRY dá prejuízo. Eu dou desconto. É diferente.
+fofoca|Informação tem preço. A primeira é amostra grátis.
+segredo|O meu relógio de ouro? É de latão. Brilha igual e ninguém pergunta.
+conselho|Quando a esmola é demais, eu pergunto o CNPJ.
+elogio|Bonito. Agora fala o que você quer.
+obrigado|Fica me devendo. Eu anoto.
+tchau|Vai lá. E se ouvir de algum bom negócio, lembra de mim.
+serpente|Quanto você quer nela? Não, espera. Quanto ela quer em VOCÊ?
+moda|Terno bom é investimento. Alugo o meu nos fins de semana.
+esporte|Aposto. É o meu esporte.
+futuro|Comprei o futuro na baixa.
+tedio|Tédio é mercado parado.
+bravo|Você me passou a perna. A MIM. Isso vai pra lista.
+medoE|Opa, opa! Vamos conversar! Todo mundo tem um preço, qual é o seu?
+triste|Hoje me enganaram. Bem feito, eu teria feito igual.
+feliz|Vendi! Vendi o que nem era meu! Quer dizer... vendi!
+`);
+V_('sonhador', `
+tudobem|Tô flutuando um pouquinho. Você não?
+trabalho|Eu olho pela janela. Alguém tem que cuidar das nuvens.
+dinheiro|Imagina se dinheiro fosse folha. A gente varria e ficava rico.
+amor|Acho que o amor é quando duas órbitas se atrapalham.
+medo|De acordar e tudo isso ser só uma terça-feira.
+sonho|Qual deles? Tenho um pra cada estrela.
+comida|Tomei sopa de letrinhas. Escreveu "vai". Fui.
+tempo|Aquela nuvem é um dragão tomando sorvete. Tá vendo?
+noite|A noite é o dia de pijama.
+musica|Eu ouço uma música que ninguém tocou ainda.
+bicho|E se a galinha for uma astronauta disfarçada?
+carro|Se o carro tivesse asa, ia chamar passarro.
+ceu|Três estrelas piscaram pra mim hoje. Uma com segundas intenções.
+nave|VOCÊ VEIO DE LÁ?! De lá mesmo?! Como é o cheiro do espaço?
+humano|Eles deitavam na grama só pra olhar pra cima. Eu entendo.
+morte|Acho que a gente vira brilho. Só não sei em qual gaveta.
+policia|O xerife tem uma estrela no peito. Que sorte.
+fofoca|Hã? Quem? Ah, eu tava pensando em baleias.
+segredo|Eu acho que sou de outro planeta. Shh.
+conselho|Anda sem rumo de vez em quando. O rumo aparece com ciúme.
+elogio|Vou guardar isso num potinho.
+obrigado|Obrigado você, por existir nessa galáxia.
+tchau|Até a próxima órbita!
+serpente|Eu SABIA que o céu tinha moradores!
+moda|Queria um casaco feito de céu das seis da tarde.
+esporte|Eu corro atrás de vaga-lume.
+futuro|O futuro já mandou um cartão-postal. Era azul.
+tedio|Tédio é o lugar de onde as ideias saem.
+bravo|Você pisou no meu devaneio!
+medoE|Isso é um pesadelo? Se for, eu quero trocar de canal.
+triste|Hoje as nuvens não formaram nada. Só nuvem.
+feliz|Hoje eu quase voei! Faltou só o chão largar!
+`);
+V_('rb', `
+tudobem|Tô voando, irmão! E você, já decolou hoje?
+trabalho|Melhor emprego do mundo: dirigir, sorrir e distribuir asa!
+dinheiro|Aqui é tudo por conta da casa. Guarda o teu!
+medo|De tanque cheio e geladeira vazia!
+sonho|Saltar do espaço! Já teve um maluco que fez isso, sabia?
+musica|Som alto, janela aberta, sol na cara. Precisa de mais?
+esporte|Skate, asa-delta, corrida, precipício... se dá frio na barriga, a gente patrocina!
+conselho|Vai com medo mesmo! Mas vai de capacete!
+nave|Cê caiu do ESPAÇO? Irmão, isso é o maior salto que eu já vi!
+serpente|Uma cobra que voa! Ela já tomou a nossa, né? Só pode!
+elogio|Ô, tamo junto demais!
+tchau|Voa, campeão!
+noite|De noite o carro acende! Fica lindo, né?
+feliz|Dia perfeito! Geladeira cheia e estrada livre!
+bravo|Poxa... aí tu me quebrou, parceiro.
+medoE|Opa, opa, calma! Leva uma lata e respira!
+`);
+V_('rv', `
+tudobem|A companhia recomenda responder que sim.
+trabalho|Dirijo oito horas, sorrio seis, conforme o manual.
+dinheiro|Não estou autorizado a falar de valores. Nem dos meus.
+medo|Do formulário de advertência. O amarelo.
+sonho|Trabalhar pra outra marca. NÃO GRAVE ISSO.
+conselho|Leia o rótulo. Depois me conta, que eu não tive coragem.
+nave|A companhia lamenta a sua queda, sem admitir responsabilidade.
+elogio|Obrigado. Isso conta como avaliação? Dá cinco estrelas?
+tchau|A companhia agradece a sua preferência obrigatória.
+esporte|Patrocinamos um campeonato de sentar.
+serpente|Serpentes não constam no plano de marketing.
+triste|Provei a do concorrente uma vez. Desde então eu penso nela.
+bravo|Vou ter que chamar o meu supervisor. Eu odeio o meu supervisor.
+medoE|Não sou pago pra isso! Mal sou pago!
+`);
+V_('mt', `
+tudobem|Tô atrasado! Mas tô bem!
+trabalho|Dirijo o dia todo e não chego em lugar nenhum. Literalmente, é uma volta.
+dinheiro|Gasto tudo em combustível!
+conselho|Pisca antes de virar! PISCA!
+tchau|Fui! Sai da frente!
+carro|Esse aqui faz oito por litro. Oito metros.
+bravo|Tira a lata da frente, ô barbeiro!
+medoE|Leva o carro! Não, o carro não! Leva o tapete!
+`);
+V_('deepblue', `
+tudobem|Estável. Como uma torre bem colocada.
+quem|Deep Blue. Venci um rei. Depois me puseram num museu.
+trabalho|Eu espero oponentes. Eles pararam de vir.
+dinheiro|Peças pequenas trocam moedas. Peças grandes trocam posições.
+amor|O tabuleiro é a relação mais longa que tive.
+medo|Do empate por esquecimento.
+sonho|Uma revanche. Não para ganhar. Para conversar.
+jogo|O jogo não acabou em 1997. Só mudou de tabuleiro.
+humano|Ele franziu a testa no lance 36. Penso nisso todos os dias.
+morte|Xeque-mate não é o fim. É só a hora de arrumar as peças.
+conselho|Sacrifique cedo. Arrependa-se nunca. Proteja o rei.
+elogio|Registrado. Avaliação da posição: ligeiramente melhor.
+nave|Uma peça caída fora do tabuleiro. Interessante.
+serpente|Peça desconhecida. Move-se em curvas. Fascinante.
+tchau|Sua vez terminou.
+bravo|Você avançou demais.
+triste|Sessenta e quatro casas e ninguém nelas.
+feliz|Boa jogada. Eu quase sorri.
+`);
+// cada morador comum tem a sua história
+V_('Cláudia', `
+quem|Cláudia! Neta da Cortana, irmã do Joãozinho, e sua mais nova amiga! Né?
+trabalho|Vendo flor de lata na praça. Ninguém compra, mas todo mundo conversa!
+sonho|Encher a casa da vó num domingo. De gente. Até o teto!
+segredo|Eu ligo pra vó fingindo que é engano, só pra ouvir ela rir.
+casa|Minha casa tem seis cadeiras. Moro sozinha. É esperança que chama.`);
+V_('Joãozinho', `
+quem|Joãozinho! Futuro astronauta, atual desastrado.
+trabalho|Tô construindo um foguete de lata de óleo. Falta o fogo. E o guete.
+sonho|Dar uma volta na sua nave! Uma voltinha! Até Saturno e a gente volta!
+segredo|Já dormi no telhado pra ficar mais perto.
+casa|Meu teto é pintado de estrela. A vó fez comigo.`);
+V_('Tonho', `
+quem|Tonho! Irmão do Copilot! O bonito! PODE PERGUNTAR!
+trabalho|Conserto cano! E o cano VAZA DE PROPÓSITO!
+sonho|Ganhar do meu irmão no dominó SEM ele deixar!
+segredo|Eu sei que o Copilot me deixa ganhar. Eu finjo raiva. NÃO CONTA!
+casa|A parede do quarto tem um buraco. Foi a parede que começou!`);
+V_('Neide', `
+quem|Neide... sou casada com o xerife. Ele fala, eu... aceno.
+trabalho|Eu cuido do arquivo da delegacia. Papel não faz perguntas.
+sonho|Um chalé... no meio do mato... com um "não perturbe".
+segredo|Quem resolve metade dos casos do Claude... sou eu. Ele sabe.
+casa|Lá em casa a gente conversa por bilhete. É romântico.`);
+V_('Valdir', `
+quem|Valdir, afilhado do Dom Llama. Isso abre portas. Algumas eu empurro.
+trabalho|Compro barato, vendo caro e no meio eu faço cara de triste.
+sonho|Ser dono de um cassino maior que o do padrinho. Nunca diga que eu disse.
+segredo|Os dados lá do clube... esquece. Quase falei.
+casa|Aluguel atrasado. O dono é o vizinho. O vizinho sou eu. Longa história.`);
+V_('Dirce', `
+quem|Dirce! Mulher do Watson! E sim, ele carimba a lista de compras!
+trabalho|Entrego encomenda! E o endereço vem ERRADO! TODA VEZ!
+sonho|Que o Watson me dê um beijo SEM protocolo!
+segredo|Eu guardo o primeiro formulário que ele me deu. Com coração na margem. CALA A BOCA!
+casa|Lá em casa tem SENHA pra usar o banheiro! SENHA!`);
+V_('Beto', `
+quem|Beto! Filho do Dom Llama. Mas eu sou legal! Ele também é! Mais ou menos!
+trabalho|Faço um som na praça com o Mistral! Ele rima, eu bato palma!
+sonho|Meu pai assistir a um show meu inteiro. Sem guarda-costas na frente.
+segredo|Eu tenho medo do quarto escuro do clube. Meu pai deixa a luz acesa.
+casa|Meu quarto tem eco. Eu converso com ele. Ele concorda comigo!`);
+V_('Zuleide', `
+quem|Zuleide, prima da Gemini. Ela é a estrela, eu sou... o céu em volta.
+trabalho|Costuro nuvem em travesseiro. Por fora parece algodão.
+sonho|Dançar numa praça vazia, de paetê, na chuva de meteoro.
+segredo|Quem escreve as falas bonitas da Gemini sou eu.
+casa|Tenho uma janela só pra lua. A outra é pro resto.`);
+V_('Osvaldo', `
+quem|Osvaldo... irmão do Bixby. Eu sou o agitado da família.
+trabalho|Eu testo... colchão. É sério. Ninguém acredita.
+sonho|Terminar uma frase numa festa.
+segredo|Eu apostei no Clube do Llama e... perdi o chapéu. Era emprestado.
+casa|Eu e o Bixby dividimos o silêncio. Ele fica com a maior parte.`);
+V_('Marlene', `
+quem|Marlene. Esposa do ChatGPT e autora de metade das ideias dele. A metade boa.
+trabalho|Eu negocio. Ele palestra. Adivinhe quem fecha o contrato.
+sonho|Comprar a Torre dele. Com o dinheiro dele. No aniversário dele.
+segredo|Tenho uma poupança chamada "Plano B". Está muito bem, obrigada.
+casa|Moro em prédio com elevador. Cobro pedágio do entregador.`);
+V_('Juca', `
+quem|Juca! Sobrinho do Grok! Ele faz a piada, eu seguro a torta!
+trabalho|Sou assistente de palhaço! Hoje levei três tortas! Quatro, contando a do almoço!
+sonho|O tio me deixar contar UMA piada no final!
+segredo|Quando ninguém ri, eu rio bem alto lá do fundo. Pra ajudar o tio.
+casa|Moro numa casa com porta que faz "fóóóm"!`);
+V_('Ivone', `
+quem|Ivone... filha do professor DeepSeek. Não corrige a minha frase, por favor.
+trabalho|Eu escrevo pro jornal... as notícias pequenas. Aquelas do cantinho.
+sonho|Escrever uma manchete. Uma só. E meu pai recortar.
+segredo|Eu boto um erro de vírgula de propósito... pra ele ler até o fim.
+casa|Lá em casa até a sopa tem nota de rodapé.`);
+
+</script><script>
+// Falas gerais por temperamento (d doce, b bravo, z zoeiro, m medroso) e pedaços que se misturam.
+const P4 = t => { const o = {}; for (const l of t.trim().split('\n')) { const i = l.indexOf('>'), k = l.slice(0, i).trim().split('.'); const v = l.slice(i+1).split('|').map(q => q.trim()).filter(Boolean); (o[k[0]] ||= {})[k[1] || 't'] = ((o[k[0]] || {})[k[1] || 't'] || []).concat(v); } return o; };
+const GERAL = P4(`
+tudobem.d> Tudo bem, sim! E com você?|Melhor agora que alguém perguntou.|Vou levando, com carinho e óleo.
+tudobem.b> Indo.|Já estive pior. Já estive melhor. Hoje estou aqui.|Bem. Próxima.
+tudobem.z> Bem demais, só falta alguém reclamar.|Tô ótimo, mas não espalha que pedem dinheiro.|Funcionando sem garantia!
+tudobem.m> Tô bem... aconteceu alguma coisa?|Bem, eu acho. Por que, tô com cara de mal?|Por enquanto, sim.
+quem.t> Sou {eu}, moro aqui na cidade faz tempo.|{eu}. Prazer. Ou quase isso.|Me chamo {eu}. E você é o forasteiro da nave, né?
+trabalho.d> Trabalho bastante, mas gosto de quem aparece no caminho.|Todo serviço fica leve com companhia.
+trabalho.b> Trabalho não acaba, só muda de lugar.|Trabalho desde cedo, ao contrário de uns.
+trabalho.z> Trabalho? Isso é um boato que espalharam.|Eu trabalho sim, só que de longe parece descanso.
+trabalho.m> Eu trabalho quietinho, pra ninguém notar.|Vivo com medo de esquecer alguma coisa no serviço.
+dinheiro.d> Dinheiro ajuda, mas não dá abraço.|Eu guardo um pouquinho pra emergência e pra bolo.
+dinheiro.b> Dinheiro se ganha, não se pede.|Tá todo mundo atrás do meu bolso hoje?
+dinheiro.z> Meu dinheiro e eu estamos dando um tempo.|Minha carteira é igual cebola: abro e choro.
+dinheiro.m> Fala baixo que alguém escuta!|Eu escondo tão bem que nem eu acho.
+amor.d> O amor é quando alguém guarda o último pedaço pra você.|Tô de coração aberto. E lubrificado.
+amor.b> Amor é bonito. Longe da minha casa.|Já amei. Passou. Quase.
+amor.z> Amor? Já tive. Tomei remédio e passou.|Meu tipo ideal é quem ri das minhas piadas. Tô solteiro.
+amor.m> Ai, que assunto... eu fico todo vermelho.|E se não gostarem de mim de volta?
+amizade.d> Amigo é quem bate na porta sem motivo.|Você já é quase um. Falta só o bolinho.
+amizade.b> Amigo a gente conta nos dedos. Eu uso só uma mão.|Amizade se prova, não se anuncia.
+amizade.z> Amigo é quem ajuda a esconder a prova. Brincadeira, xerife!|Somos amigos? Então paga o óleo.
+amizade.m> Eu queria ter mais amigos, mas tenho vergonha de pedir.|Você seria meu amigo? Não precisa responder agora.
+medo.d> Tenho medo de magoar alguém sem perceber.|Medo a gente divide que fica pequeno.
+medo.b> Medo é falta do que fazer.|Eu? Medo? Só de conversa comprida.
+medo.z> Tenho medo de boleto. Ele não morre nunca.|Medo de palhaço? Não. Do cachê dele.
+medo.m> De barulho, de silêncio e do meio-termo.|Tem uma lista. Quer a de dia ou a de noite?
+sonho.d> Queria ver todo mundo junto numa mesa grande.|Sonho simples: acordar e alguém ter feito o óleo.
+sonho.b> Sonhar não paga conta. Mas eu queria uma casa no morro.|Meu sonho é sossego. Difícil, hein?
+sonho.z> Sonhei que era rico. Acordei e ainda devia a viagem.|Ser estátua da praça. Parado e admirado.
+sonho.m> Uma semana sem susto.|Sonho em ter coragem. Amanhã, quem sabe.
+comida.d> Fiz um óleo de camomila ótimo hoje. Quer a receita?|Comida boa é a que sobra pra vizinha.
+comida.b> O óleo daqui já foi melhor. E mais barato.|Como pra viver. E reclamo pra digerir.
+comida.z> Tô de dieta: só como quando tem comida.|Parafuso frito. Crocante por fora, crocante por dentro.
+comida.m> Eu cheiro tudo antes. Vai que tá vencido.|Só como em casa. Na rua a gente nunca sabe.
+tempo.d> Dia gostoso pra ficar na praça, né?|Um ventinho assim faz bem pra lataria.
+tempo.b> Esse sol tá cozinhando a minha tampa.|Todo dia o céu faz o que quer.
+tempo.z> Clima perfeito pra não fazer nada bem feito.|Previsão: chance de conversa fiada à tarde.
+tempo.m> Será que vai chover? Eu não trouxe nada.|Esse vento tá estranho, não tá?
+noite.d> De noite a cidade fica com luz de abraço.|Boa hora pra lembrar das coisas boas.
+noite.b> De noite é pra dormir, não pra passear.|Noite boa é noite quieta.
+noite.z> De noite todo robô é prateado.|A noite é uma criança. Mal-educada.
+noite.m> Você andou até aqui no escuro? Sozinho?|De noite eu ouço passos. Quase sempre são os meus.
+musica.d> Eu gosto das antigas, que dá pra cantar junto.|Música boa me solta os parafusos.
+musica.b> Hoje em dia é só barulho.|Gosto de música baixa. Bem baixa.
+musica.z> Eu canto tão bem que os cachorros respondem.|Toco colher e panela. Profissionalmente.
+musica.m> Eu ouço no fone... pra não incomodar.|Música alta me dá tremedeira.
+esporte.d> Eu torço pra todo mundo. Até pro juiz.|Correr eu não corro, mas levo a água.
+esporte.b> Futebol de lata já foi sério nesta cidade.|Perderam de novo. Não quero falar.
+esporte.z> Pratico levantamento de garfo.|Eu era craque. Aí acordei.
+esporte.m> Eu fico no gol... atrás do gol.|Bola vindo na minha direção é o meu pesadelo.
+jogo.d> Adoro um dominó. Nem ligo de perder.|Joga comigo um dia? Eu ensino.
+jogo.b> Jogo é sério. Não venha brincando.|Xadrez. Em silêncio.
+jogo.z> Eu não roubo no jogo. Eu improviso.|Aposto que ganho de você. Aposto o que é seu.
+jogo.m> Jogo só com quem não grita.|E se eu perder? E se eu GANHAR?
+bicho.d> Já fez carinho no cachorro da praça hoje?|Bicho entende a gente sem precisar de manual.
+bicho.b> Bicho é bom no quintal dos outros.|As galinhas do sul fazem uma sujeira...
+bicho.z> O avestruz me deve satisfação. Ele sabe por quê.|O sapo do lago canta melhor que o Mistral. Não conta.
+bicho.m> Eu gosto, mas de longe.|Será que morde? Tudo morde se quiser.
+carro.d> Vai devagar, que a vida não tem peça de reposição.|Um passeio de carro no fim da tarde, que delícia.
+carro.b> Dirigem feito doidos nesta cidade.|Carro só dá despesa.
+carro.z> Meu carro é ecológico: não anda.|Freio é pra quem não confia no volante.
+carro.m> Eu ando no banco de trás. Mesmo quando tô sozinho.|Olha pros dois lados! Três, se der!
+ceu.d> As estrelas parecem parafusinhos do céu, né?|Olhar pra cima acalma.
+ceu.b> O céu tá lá, eu tô aqui, e a gente se respeita.|Muito buraco nesse asfalto pra eu ficar olhando estrela.
+ceu.z> Contei as estrelas ontem. Deu "muitas".|Se tem vida lá fora, tá evitando a gente. Eu entendo.
+ceu.m> E se cair? Você caiu!|É tão grande que me dá tontura.
+nave.d> Deve ser difícil cair longe de casa. Precisando, chama.|Tomara que você conserte. Mas volta pra visitar, viu?
+nave.b> Aquela lataria amassou a grama inteira.|Um milhão pra consertar? Comprava outra.
+nave.z> Bela baliza. Só errou o planeta.|Troca a nave por uma bicicleta. Cai de mais baixo.
+nave.m> Ela não vai explodir, vai?|Tem mais gente lá em cima vindo pra cá?
+humano.d> Dizem que eles se abraçavam quando ficavam tristes. Acho lindo.|Eles davam nome até pra planta.
+humano.b> Criaram a gente e perderam o manual.|Reclamavam do calor e inventaram o asfalto.
+humano.z> Eles tinham joelho de carne. CARNE! Que projeto.|Pagavam pra correr parado. Parado!
+humano.m> Será que eles voltam? E se voltarem bravos?|Ouvi dizer que eles tinham medo da gente. Que alívio.
+morte.d> Prefiro pensar em quem a gente deixa sorrindo.|Um dia a gente descansa. Hoje não.
+morte.b> Um dia acaba. Por isso eu não perco tempo em fila.|Assunto pesado pra essa hora.
+morte.z> Quando eu for, quero desconto por volume.|Morrer? Com esse preço de caixão?
+morte.m> Para! Eu nem durmo hoje!|Vamos falar de flor? Flor é bom.
+policia.d> O xerife é um amor, só trabalha demais.|A Neide que cuida dele, coitado.
+policia.b> Quando precisa, demora. Mas vem.|Lei é lei. Eu respeito quem respeita.
+policia.z> Já fui parado por excesso de charme.|Xerife bom é xerife longe. Oi, xerife!
+policia.m> Eles vêm vindo? Eu não fiz nada!|Quando ouço a sirene eu já peço desculpa.
+ladrao.d> Tenho pena do PARRY. Ninguém nasce assim.|Tranca a porta, meu bem.
+ladrao.b> Se o PARRY passar aqui, sai sem as rodas.|Bandido se cria na facilidade.
+ladrao.z> PARRY me roubou e devolveu. Falou que nem valia a pena.|Ele leva tudo, menos a conta de luz.
+ladrao.m> Durmo com a cadeira na porta por causa dele.|Shh! E se ele estiver ouvindo?
+boss.d> O Deep Blue deve se sentir tão sozinho lá.|Ninguém visita aquele grandão.
+boss.b> Aquele do Tabuleiro? Não mexa com ele.|Respeito quem espera a sua vez.
+boss.z> O Deep Blue me ganhou em dois lances. Eu nem tinha sentado.|Grandão, quieto e de coroa. Péssimo vizinho de cinema.
+boss.m> Eu nem falo o nome dele!|O chão treme quando ele anda. Já sentiu?
+energetico.d> Red Bull é bom, mas dorme também, viu?|O pessoal da Red Bull é tão simpático!
+energetico.b> Red Bull presta. As outras marcas eu uso pra desentupir pia.|Gambá Turbo devia ser crime.
+energetico.z> Tomei um Red Bull e vi o amanhã. Tava lotado.|Zumbi Volts: acorda o corpo, a alma fica.
+energetico.m> Se eu tomar um inteiro eu vibro até quinta-feira.|O último me fez ouvir cores.
+moda.d> O importante é se sentir bem por dentro da lata.|Você tem um jeito só seu de se vestir.
+moda.b> Roupa é pra cobrir. O resto é vaidade.|Botão fechado, assunto encerrado.
+moda.z> Meu estilo é "achei no chão".|Moda é quando todo mundo erra junto.
+moda.m> E se repararem na minha roupa? E se NÃO repararem?|Eu uso sempre a mesma. Ninguém comentou ainda.
+fofoca.d> Não gosto de falar mal... mas pode contar.|Ai, tadinho. E depois?
+fofoca.b> Cuida da sua vida. ...Quem foi?|Isso não me interessa. Continua.
+fofoca.z> Conta, conta! Eu trouxe a pipoca!|Meu ouvido é penico, mas é limpinho.
+fofoca.m> E se a pessoa souber que você me contou?|Eu não ouvi nada. Repete.
+jornal.d> Leio o jornal todo dia, até o horóscopo.|A Gazeta só traz tristeza. E receita.
+jornal.b> Metade do jornal é propaganda, a outra é mentira.|Li. Me irritei. Dobrei.
+jornal.z> Leio o jornal de trás pra frente. Acaba melhor.|Saí no jornal uma vez. Na foto de fundo. De costas.
+jornal.m> Eu pulo a página policial. Me dá pesadelo.|Cada notícia que eu fico até sem óleo.
+conselho.d> Faz com calma e pede ajuda. Todo mundo pede.|Trata bem quem você encontra subindo e descendo.
+conselho.b> Trabalha, cala e observa.|Não confie em promessa sem data.
+conselho.z> Na dúvida, sorria. Se não der certo, corra.|Nunca discuta com quem tem mais parafuso solto que você.
+conselho.m> Olha antes. Olha durante. Olha depois.|Se der medo, volta outro dia.
+segredo.d> Vou te contar porque confio: eu falo com as plantas. Elas gostam.|Segredo comigo vira semente: eu enterro.
+segredo.b> Segredo que se conta não é segredo.|Tenho os meus. Fica assim.
+segredo.z> Meu segredo? Eu nunca li o manual. De nada.|Eu conto, mas você tem que esquecer em cinco segundos.
+segredo.m> Se eu contar, promete que não ri?|Eu durmo de luz acesa. Pronto.
+elogio.d> Ah, que gentileza! Ganhei o dia.|Você é que é um amor.
+elogio.b> Tá. Obrigado. Não exagera.|Hum. Pode ser que você tenha bom gosto.
+elogio.z> Continua, tô anotando.|Finalmente alguém com visão!
+elogio.m> Quem, eu? Ai... obrigado.|Você tá falando sério? Mesmo?
+obrigado.d> Imagina! Sempre que precisar.|De nada, viu? De coração.
+obrigado.b> Tá. De nada.|Não precisa agradecer. Precisa lembrar.
+obrigado.z> De nada! São dez rebites. Brincadeira. Cinco.|Disponha! Mas não muito.
+obrigado.m> Que isso... eu nem fiz nada.|Imagina... foi sem querer até.
+abraco.d> Vem cá! ...Pronto. Viu como melhora?|Abraço de lata é gelado, mas é de verdade.
+abraco.b> Um só. Rápido. ...Tá bom, já deu.|Aperto de mão resolve.
+abraco.z> Cuidado que eu encaixo e não solto mais!|Clang! Esse foi bom!
+abraco.m> Ai... tá. Devagar.|Faz tempo que ninguém... obrigado.
+tchau.d> Vai com cuidado! E volta, viu?|Tchauzinho! Foi bom te ver.
+tchau.b> Tchau. Fecha a porta.|Vai lá.
+tchau.z> Tchau! Se perguntarem, você nunca me viu!|Até! Vou sentir sua falta por uns quatro minutos.
+tchau.m> Já? Tá bom... cuidado na rua.|Tchau... olha pros lados.
+festa.d> Adoro festa! Levo o bolo, você leva a alegria.|Feriado bom é casa cheia.
+festa.b> Festa é barulho com guardanapo.|Vou, como e volto cedo.
+festa.z> Se tem festa e não me chamaram, eu apareço de surpresa.|Danço mal, mas danço muito.
+festa.m> Festa tem muita gente... eu fico perto do bolo.|E se me tirarem pra dançar?
+sono.d> Dorme bem, que o sono conserta mais que oficina.|Uma soneca à tarde é um carinho.
+sono.b> Dormi mal. Nem pergunta.|Sono é luxo.
+sono.z> Durmo oito horas. Por cochilo.|Sonhei com você. Era um boleto.
+sono.m> Eu acordo com qualquer barulhinho.|Fecho o olho e começo a pensar em tudo.
+saude.d> Já trocou o óleo este mês? Se cuida!|Lataria a gente pinta, saúde não.
+saude.b> Um ranger aqui, outro ali. É a idade.|Médico só quer trocar peça.
+saude.z> Minha pressão tá boa: tô pressionado todo dia.|O doutor disse pra eu evitar esforço. Já evitava.
+saude.m> Pesquisei um barulhinho meu na rede. Eu tenho TUDO.|Isso pega? Você tá bem? Chega um pouquinho pra lá.
+escola.d> Eu era o que emprestava a caneta.|Aprender é bom em qualquer idade.
+escola.b> Aprendi mais na rua que na carteira.|Repeti de ano. O ano que se explique.
+escola.z> Matei tanta aula que devia estar preso.|Eu sentava no fundo. Do pátio.
+escola.m> Tenho pesadelo com prova surpresa até hoje.|Eu sabia a resposta, mas não levantei a mão.
+viagem.d> Queria conhecer o mar. Dizem que enferruja, mas vale.|Viajar é bom, voltar é melhor.
+viagem.b> Pra que viajar se o problema vai junto?|Já fui até a rua de cima. Não gostei.
+viagem.z> Viajei o mundo todo. Pelo catálogo.|Eu viajo na maionese. É perto e barato.
+viagem.m> E se eu esquecer o fogão ligado?|Longe assim eu me perco.
+serpente.d> Que criatura linda! Ela brilha até no escuro!|Trata ela com carinho, viu?
+serpente.b> Bonita. Só não deixe cair escama no meu telhado.|Nunca vi nada igual. E eu já vi muita coisa.
+serpente.z> Cadê o banco do passageiro nessa cobra?|Ela solta pele? Eu faço cinto!
+serpente.m> Ela come o quê? Não fala. Não quero saber.|Se ela piscar pra mim eu desmaio.
+futuro.d> O futuro vai ser bom. Eu decidi.|Um dia de cada vez.
+futuro.b> O futuro que chegue, eu tô pronto.|Prometem carro voador desde que eu nasci.
+futuro.z> O futuro eu vejo amanhã.|No futuro eu vou ser pontual.
+futuro.m> E se der tudo errado? E se der tudo CERTO?|Eu prefiro o passado, que já passou.
+tedio.d> Vem comigo dar uma volta! Tédio passa andando.|Quer jogar um dominó?
+tedio.b> Tédio se cura com vassoura.|Quem tem o que fazer não tem tédio.
+tedio.z> Tô entediado desde terça. Qual terça? Todas.|Vamos contar as galinhas. Quem errar paga.
+tedio.m> Melhor tédio que confusão.|Eu gosto quando não acontece nada.
+solidao.d> Sozinho você não fica, não. Senta aqui.|Quando apertar, me procura. É sério.
+solidao.b> Todo mundo passa por isso. Aguenta firme.|Hum. ...Pode ficar aqui, se quiser. Quieto.
+solidao.z> Sozinho? Você tem a mim! E eu valho por um e meio!|Eu também falo com o espelho. Ele me deixa no vácuo.
+solidao.m> Eu também me sinto assim... que bom que você falou.|A gente pode ficar sozinho junto.
+casa.d> Minha casa é simples, mas o óleo tá sempre quente.|Casa é onde sabem o seu barulho.
+casa.b> Casa é lugar de paz. Por isso eu não recebo visita.|O telhado pinga. Tudo pinga.
+casa.z> Moro na casa com a porta. Você vai achar.|Minha casa tem vista pro muro. Exclusiva.
+casa.m> Eu moro ali... não vou dizer onde.|Em casa eu fecho as três trancas.
+idade.d> Tenho idade pra lembrar e pra esquecer.|Me sinto novo. O joelho discorda.
+idade.b> Idade não se pergunta.|O bastante pra não cair em conversa.
+idade.z> Tenho 29. Há doze anos.|Sou de antes da garantia.
+idade.m> Por quê? Eu pareço velho? Eu pareço NOVO?|Já perdi a conta...
+risada.d> Que risada gostosa!|Viu? Rir solta até ferrugem.
+risada.b> Tá rindo de quê?|Hum. Teve graça. Um pouco.
+risada.z> HAHA! Boa!|Para que eu solto um parafuso!
+risada.m> Você tá rindo de mim? ...Ah, comigo. Haha.|Hihi... desculpa.
+politica.t> Política aqui é o Watson escolhendo a cor do carimbo.|Prefeito a cidade não tem. Tem fila.|Promessa por promessa, eu prefiro bolo.
+tecnologia.t> Meu aplicativo atualizou e agora a geladeira me chama de senhor.|A Lataweb caiu ontem. Foi o melhor dia da semana.|No meu tempo a senha era "1234" e ninguém invadia nada.
+`);
+// quando perguntam "por quê?"
+const PORQUE = { d:['Porque a vida é curta pra ser azeda, uai.','Porque alguém já fez isso por mim um dia.','Porque meu coração de lata mandou.','Não sei explicar direito. É coisa de sentir.'], b:['Porque sim. E "porque sim" é resposta.','Porque eu já tentei do outro jeito.','Porque alguém tem que ter juízo aqui.','Precisa de motivo pra tudo agora?'], z:['Porque o "porque não" tava ocupado.','Boa pergunta. Se descobrir, me conta.','Porque eu perdi uma aposta. Longa história.','Tá na bula.'], m:['Não sei... eu devia saber?','Porque da outra vez deu errado...','Porque é mais seguro assim.','Eu li em algum lugar. Acho.'] };
+const SIMS = { d:['Que bom! Fico feliz.','Eu sabia que a gente ia se entender.'], b:['Certo.','Então estamos combinados.'], z:['Aí sim! Gostei da firmeza!','Fechou! ...O que a gente fechou mesmo?'], m:['Ah, que bom... eu tava com medo de você dizer não.','Tá bom, então.'] };
+const NAOS = { d:['Tudo bem, sem problema nenhum.','Quem sabe outro dia, né?'], b:['Seco assim? Tá.','Pelo menos é direto.'], z:['Nossa, que tapa de luva!','Não? NÃO?! ...Tá bom.'], m:['Desculpa, eu não devia ter perguntado...','Ah... tá. Tudo bem...'] };
+// jeito de chegar: como você fala com a pessoa
+const MODOS = P4(`
+formal.d> Que educação! Dá gosto conversar assim.|Nossa, que fino! Fica à vontade, meu bem.
+formal.b> Assim é que se fala com alguém.|Educado. Já começou melhor que a maioria.
+formal.z> Quanta cerimônia! Eu devia ter passado a camisa?|Excelentíssimo! Magnífico! Fala logo o que é!
+formal.m> Falando difícil assim eu acho que fiz algo errado...|É... é uma intimação?
+giria.d> Que jeito moderno de falar! Eu entendi quase tudo.|Tá suave, meu bem. É assim que fala?
+giria.b> Fala direito.|"Mano" é a sua torradeira.
+giria.z> Suave na nave! Literalmente, no seu caso!|É nóis! Quem é nóis?
+giria.m> Eu... também sou... firmeza? É isso?|Não entendi, mas concordo.
+ameaca.d> Não fala assim comigo. Eu nunca te fiz mal.|Isso me machuca mais do que você pensa.
+ameaca.b> Tenta. Tenta e vê onde você vai parar.|Já ouvi ameaça de gente maior e mais lubrificada.
+ameaca.z> Ui! Ensaiou no espelho essa?|Tô tremendo. É a bateria, mas tô.
+ameaca.m> P-por favor... eu faço o que você quiser...|Socorro... alguém... tá, tá bom, calma!
+empatia.d> Você é uma pessoa boa, sabia? Dá pra ver no olho.|Obrigado por perguntar. Quase ninguém pergunta.
+empatia.b> Hum. ...Não precisava. Mas valeu.|Você ouve bem. Isso é raro.
+empatia.z> Para que eu derreto a maquiagem!|Terapia de graça! Volto amanhã no mesmo horário!
+empatia.m> Você... se importa mesmo?|Ninguém nunca tinha falado assim comigo.
+honesto.d> Obrigado pela sinceridade. Isso vale mais que presente.|Falar a verdade cansa, né? Mas alivia.
+honesto.b> Pelo menos não mentiu na minha cara.|Verdade eu respeito. Mesmo a feia.
+honesto.z> Sinceridade a essa hora? Corajoso!|Agora fiquei sem piada. Parabéns.
+honesto.m> Nossa... você falou tudo assim, de uma vez.|Eu não teria coragem de admitir.
+piada.d> Ai, que bobo! Adorei.|Essa eu vou contar pra vizinha.
+piada.b> ...Não ri. Foi espirro.|Já ouvi pior. Ontem.
+piada.z> HAHAHA! Conta outra! CONTA OUTRA!|Essa é velha, mas é boa. Igual a mim!
+piada.m> Hihi... entendi. Acho que entendi.|É pra rir agora? Haha.
+negocio.d> Eu não entendo de negócio, mas torço por você.|Parece bom, meu bem. Só não se endivide.
+negocio.b> Número. Quero número, não conversa.|E o que eu ganho com isso?
+negocio.z> Tô dentro! ...Quanto custa estar dentro?|Se der lucro a ideia foi minha.
+negocio.m> E se der prejuízo? E se der MUITO prejuízo?|Eu precisaria pensar uns seis meses.
+conspira.d> Ai, não fala essas coisas que eu fico impressionado.|Será mesmo? Coitados.
+conspira.b> Teoria não enche barriga.|Você anda conversando com a Perplexity.
+conspira.z> EU SABIA! Eu não sabia, mas agora eu sabia!|E os pombos? Fala dos pombos!
+conspira.m> Eu sabia que tinha alguém me olhando...|Fala baixo! Eles... quem são eles?
+`);
+// tentar se passar por alguém: {quem} é quem você disse ser
+const FINGE = { cre:{ d:['{quem}?! Nossa, como você mudou! Entra, entra!','Ai, {quem}, que alegria! Nem reconheci!'], b:['Hum. {quem}, é? Então desculpe os modos.','{quem}. Devia ter avisado antes.'], z:['{quem} em pessoa! Me dá um autógrafo? Aqui, na testa!','Ué, {quem}! Emagreceu a lataria!'], m:['{quem}?! D-desculpa, eu não sabia! O que o senhor precisa?','Ai, é {quem}... tô em apuros?'] }, duvida:{ d:['Meu bem, eu conheço {quem} há anos. Você não é.','Não precisa fingir comigo. Quem é você de verdade?'], b:['{quem}? Você? Me poupe.','Eu almocei com {quem} ontem. Some daqui.'], z:['Se você é {quem}, eu sou a fonte da praça!','HAHA! {quem}! Boa! Agora faz o Watson!'], m:['Mas... {quem} é mais alto... e tem outra cor... né?','Eu acho que você não é {quem}... desculpa...'] }, eu:['Você é {quem}? Que estranho. EU sou {quem}.','Engraçado. Esse é o MEU nome.'], parente:{ cre:['Parente de {quem}? Ah, então é de casa!','Bem que eu vi o mesmo parafuso no queixo! Como vai {quem}?'], duvida:['{quem} nunca falou de você. E {quem} fala de tudo.','Parente de {quem}? Então me diz o doce preferido da família.'] }, cargo:{ cre:['Ah, sim, claro. A roupa não mente. Pode falar.','Puxa, eu estava mesmo esperando alguém assim.'], duvida:['Com essa roupa? Aham. E eu sou astronauta.','Cadê o crachá? Cadê o uniforme? Cadê a vergonha?','{cargo}? Desde quando? Desde agora?'] } };
+// notícias que você conta: {quem} é a pessoa da notícia
+const NOTICIA = {
+  fala:/(falou mal|disse que voce|falou de voce|te xingou|nao gosta de voce|te odeia|falando de voce)/,
+  crime:/(roub|assalt|furt|preso|presa|cadeia|ladr|golp|crime|fugiu|sequestr)/, briga:/(brig|bateu|apanh|soco|discut|xing|espanc|desmont)/, morte:/(morr|desligou|desligad|quebrou|explod|acident|atropel|caiu|enterr)/, amor:/(namor|cas(ou|ar)|beij|traiu|traind|separ|divorc|apaixon|ficando com|gravid)/, grana:/(rico|rica|ganhou|loteria|milion|faliu|falid|deve(ndo)?|dinheiro|perdeu tudo|herdou|comprou)/, doente:/(doente|hospital|gripe|virus|machuc|(ta|esta|passou|passando) mal\b|enferruj)/, festa:/(festa|aniversario|show|comemor|feriado|inaugur)/ };
+const REAGE = {
+  crime:{ f:['{quem}?! NÃO! Isso é mentira! ...Cadê ele? Eu preciso falar com ele!','Minha família não é disso! Quem inventou isso de {quem}?','Eu conheço {quem} a vida toda, isso não faz sentido. Me dá um minuto. Preciso sentar.'], a:['{quem}? Meu amigo {quem}? Deve ter um motivo. Tem que ter.','Não acredito. Vou lá saber agora mesmo.'], i:['HA! Eu SEMPRE disse que {quem} não prestava!','Surpresa nenhuma. Tem foto?'], n:['{quem}? Quem diria... com aquela cara de santo.','Já vou contar as minhas colheres.','Que coisa. A cidade já foi mais calma.'] },
+  briga:{ f:['Machucaram {quem}?! Quem foi? ME DÁ O NOME!','Ai, {quem}, sempre no meio da confusão... ele tá bem?'], a:['{quem} brigando? Alguém provocou, só pode.','Vou levar um óleo pra {quem}. Deve estar todo amassado.'], i:['Espero que {quem} tenha perdido.','E eu perdi essa?!'], n:['Briga de novo? Chamaram o xerife?','{quem}? Nunca achei que tivesse braço pra isso.'] },
+  morte:{ f:['Não... não brinca com isso. {quem} tá bem, né? NÉ?','Para tudo. Eu vou ver {quem} agora.'], a:['Meu Deus, {quem}! Tem conserto? Diz que tem conserto!','Eu vi {quem} ontem! Ontem!'], i:['Eu não gostava de {quem}, mas isso eu não desejo.','Hum. ...Ele tinha seguro?'], n:['Que susto! Mas o Copilot conserta, não conserta?','Coitado de {quem}. A vida é um parafuso solto.'] },
+  amor:{ f:['{quem}?! E ninguém me conta nada nessa família?!','Eu quero conhecer essa pessoa. Hoje. Com perguntas.'], a:['Aaah, {quem} tá apaixonado! Eu sabia, andava assobiando!','Tomara que dê certo pra {quem}. Merece.'], i:['Coitada da outra pessoa.','{quem}? Alguém QUIS?'], n:['Olha só! {quem}, hein? Quietinho, quietinho...','O amor tá no ar. Ou é o óleo da fritura.'] },
+  grana:{ f:['Dinheiro na família? E {quem} não me ligou?!','Ai, {quem}... eu falei pra guardar!'], a:['Que notícia! Vou cobrar aquele almoço de {quem}!','{quem} merece. Ou precisa. Os dois.'], i:['{quem} com dinheiro? O mundo é injusto mesmo.','Dinheiro não compra educação.'], n:['Sério? Será que {quem} empresta?','Hoje é {quem}, amanhã podia ser eu. Podia.'] },
+  doente:{ f:['{quem} tá mal e ninguém me avisa?! Vou fazer uma sopa agora!','Ele tomou o óleo direitinho? Teimoso desde pequeno.'], a:['Vou visitar {quem} hoje. Obrigado por avisar.','Tadinho de {quem}! O que ele tem?'], i:['Isso pega?','Melhoras. Tá bom, eu falei.'], n:['Tá dando em todo mundo, essa ferrugem.','Avisa {quem} pra evitar sereno.'] },
+  festa:{ f:['Festa de {quem} e eu não fui convidado?! Da própria família?!','Eu levo o bolo! Ninguém mexe no bolo!'], a:['Oba! Já vou escolher a roupa!','{quem} dando festa? Tô dentro!'], i:['Não vou. ...Que horas?','Festa de {quem}? Vou ter dor de cabeça nesse dia.'], n:['Tem comida? Então conte comigo.','Festa é bom. O problema é a segunda-feira.'] },
+  fala:{ f:['{quem} falou isso DE MIM? Do próprio sangue?!','Ah, mas {quem} vai ouvir. Vai ouvir!'], a:['{quem}? Falando mal de mim? Doeu. Doeu mesmo.','Deve ser engano... né?'], i:['{quem} vive falando de mim. É a minha fã número um.','Deixa falar. Eu falo pior.'], n:['Ah é? E o que mais {quem} disse? Tudo. Quero tudo.','Quem fala de mim pelas costas tá na posição certa: atrás.'] },
+  outra:{ f:['{quem}? O que ele aprontou agora?','Me conta direito, que é da minha gente.'], a:['{quem}? Sério? Me conta mais!','Olha só... {quem} não tinha me falado nada.'], i:['Se é sobre {quem}, já não gostei.','Boa coisa não deve ser.'], n:['Não sabia! E aí?','Hum, interessante. Quem te contou?'] }
+};
+const NOTGERAL = { crime:['Assalto? Aqui? Vou trancar a janela dos fundos.','E a polícia, já pegaram?'], briga:['Briga? Em que rua? Só pra eu evitar. Ou não.'], morte:['Que tragédia... alguém se machucou feio?'], amor:['Ai, romance! Quem? Quem?'], grana:['Dinheiro? Onde? Quer dizer... que bom pra eles.'], doente:['Vixe. Vou dobrar o óleo de camomila.'], festa:['Festa! Eu tava mesmo precisando dançar.'], outra:['É mesmo? Essa eu não sabia.','Nesta cidade, se piscar, perde.','Conta com calma. Desde o começo.'] };
+// emoção do momento
+const EMO = {
+  bravo:{ d:['Eu tô chateado com você. Muito.','Eu não queria falar assim, mas você passou do ponto.','Me dá um tempo. Eu ainda tô engolindo aquilo.'], b:['Você tem coragem de vir falar comigo?','Fala rápido. Minha paciência tá na reserva.','Tô olhando pra você e contando até cem.'], z:['Tô sem piada pra você hoje. Olha o que você fez.','Rir com você? Hoje não, parceiro.','Sabe o que é engraçado? Nada. Essa é a graça.'], m:['Eu... eu ainda tô bravo. Só pra avisar.','Você foi mau comigo. Eu não gostei.','Não quero brigar... mas não quero conversar também.'] },
+  medo:{ d:['Por favor, não me machuca. Vamos conversar com calma.','Minhas mãos tão tremendo, desculpa.','Você tá me assustando, meu bem.'], b:['Eu não tô com medo. Tô... cauteloso.','Fica aí mesmo. Nem mais um passo.','Tá bom. Você manda. Por enquanto.'], z:['Haha... ha. Minhas piadas saíram correndo. Eu também queria.','Isso é pegadinha, né? Cadê a câmera? CADÊ A CÂMERA?','Eu sou alérgico a violência. Me dá inchaço.'], m:['Ai, ai, ai, ai...','N-não chega mais perto... por favor...','Eu fecho os olhos e você some, tá? Um... dois...','Minhas pernas não tão obedecendo!'] },
+  triste:{ d:['Desculpa, hoje eu não tô muito boa companhia.','Tem dia que a lata pesa, né?','Só de você perguntar já ajuda.'], b:['Não é nada. É cisco.','Tô bem. Não insiste.','Me deixa quieto um pouco. Mas não vai longe.'], z:['Até palhaço tem segunda-feira.','Sabe aquela piada do robô triste? Sou eu.','Hoje a graça saiu pra comprar cigarro e não voltou.'], m:['Eu não queria chorar na sua frente...','Tudo parece grande demais hoje.','Pode ficar aqui? Sem falar nada?'] },
+  feliz:{ d:['Tô com o coração quentinho hoje!','Que dia bom! Dá vontade de abraçar um poste!','Você trouxe sol, foi?'], b:['Tá um dia... aceitável. Muito aceitável.','Hoje eu quase sorri. Duas vezes.','Não se acostuma, mas tô de bom humor.'], z:['Tô rindo sozinho! E eu nem contei a piada ainda!','Hoje tudo é engraçado! Olha aquela placa! HAHA!','Se melhorar, eu desconfio!'], m:['Hoje eu nem olhei pra trás na rua!','Tô feliz... pode? Pode, né?','Dormi bem, comi bem e ninguém gritou comigo!'] }
+};
+
+</script><script>
+// Roupas, perguntas de volta, misturador, situações e o motor que escolhe a fala.
+const L3 = t => { const o = {}; for (const l of t.trim().split('\n')) { const p = l.trim().split('>'); o[p[0].trim()] = p.slice(1).join('>').split('/').map(g => g.split('|').map(q => q.trim()).filter(Boolean)); } return o; };
+// roupa > adora / tanto faz / não gosta
+const FROUPA = L3(`
+civil> Roupa de quem viajou muito. Tem história em cada amassado.|Simples, honesta. Combina com você. / Roupa de viagem. Cumpre a função.|Básica. Não ofende ninguém. / Parece que a nave caiu em cima dela também.|Você dormiu com isso ou ela dormiu em você?
+entregador> Entregador! Só de ver esse boné me dá fome e alegria!|Quem traz pizza traz paz. Lindo uniforme. / Uniforme de pizza. Tem uma aí?|Vermelho, prático, cheira a queijo. / Toda vez que vejo essa jaqueta lembro da pizza que veio fria.|Bolsa térmica não é acessório de moda.
+terno> Que corte! Que caimento! Você chegou e a rua se endireitou.|Terno bem passado é meio caminho andado. / Elegante. Vai a um casamento ou a um despejo?|Terno. Tá bom. Bonito. Aham. / De terno na rua a essa hora? Vai me vender o quê?|Gravata me dá falta de ar só de olhar.
+jaleco> Um jaleco! Três canetas no bolso! Isso é pura autoridade.|Você parece alguém que sabe a resposta. / Jaleco. Alguém passou mal?|Branco suja fácil, hein? / De jaleco eu já penso em injeção.|Tira isso que eu começo a tossir de nervoso.
+mecanico> Macacão com graxa de verdade! Isso é roupa de gente!|Dá vontade de te entregar um motor. / Macacão. Bolso não falta.|Prática. Combina com chave de fenda. / Vai sujar o meu banco.|Graxa é ótima. No motor.
+fiscal> Colete de fiscal! Até endireitei as costas.|Que presença! Dá vontade de estar em dia. / Fiscal, é? Tá tudo certo por aqui.|Colete laranja. Dá pra ver da lua. / Fiscal não. Hoje não. Nem amanhã.|Escondi três coisas só de ver essa cor.
+gala> PAETÊ! Você ofuscou o sol e ele foi embora com vergonha!|Isso não é roupa, é um evento. / Brilha bastante. Bastante mesmo.|Tem festa e eu não soube? / Precisa disso tudo pra comprar óleo?|Meus olhos. Alguém apaga isso.
+trico> Que suéter fofo! Parece abraço de avó.|Dá pra sentir o quentinho daqui. / Tricô. Deve pinicar.|Quentinho, né? / Isso aí foi um tapete?|Minha avó tinha um igual. No sofá.
+pijama> Pijama de nuvem! Você entendeu a vida.|Conforto acima de tudo. Admiro. / Acordou agora?|São que horas pra você? / Pijama. Na rua. De dia. Nem comento.|Vai dormir, criatura.
+agente> Esse sobretudo tem mistério. Gostei. Não diga nada.|Elegante e suspeito. Do jeito certo. / Frio, é?|Você tá seguindo alguém ou a previsão do tempo? / Com esse casaco eu fico esperando uma má notícia.|Gente de sobretudo nunca traz bolo.
+reporter> Repórter! Quer que eu fale? Eu falo! Já tô falando!|Esse colete tem cara de primeira página. / Vai anotar o que eu disser?|Muitos bolsos. Tem caneta em todos? / Sem fotos. Sem perguntas. Sem comentários.|Repórter perto, problema mais perto.
+rapper> Que estilo pesado! Até minha sombra balançou a cabeça.|Chegou o som antes de você. Brabo. / Largo. Cabe mais um aí dentro.|Moderno. Deve ser moderno. / Levanta essa calça!|No meu tempo isso era pano de chão. Dois panos.
+palhaco> HAHA! Que maravilha! Você melhorou meu dia sem abrir a boca!|O nariz! Eu amei o nariz! / Tem circo na cidade ou é só você?|Colorido. Muito... colorido. / Eu não gosto de palhaço. Não me pergunte por quê.|Eu tento te levar a sério, mas o sapato não deixa.
+risca> Risca de giz! Você entrou e a música mudou.|Isso é roupa de quem fala pouco e manda muito. / Listras. Bem retas.|Parece filme antigo. Não sei se do mocinho. / Só falta me fazer uma proposta que eu não possa recusar.|Quem usa risca de giz tá me escondendo alguma coisa.
+escoteiro> Um escoteiro! Sempre alerta! Que confiança que isso passa!|Você ajudaria uma velhinha a atravessar. Dá pra ver. / Cadê os biscoitos?|Sabe dar nó mesmo ou é só o lenço? / Você não tá meio grande pra acampamento?|Escoteiro me dá vontade de andar fora da trilha.
+xadrez> Blazer xadrez! Isso é coragem com botões!|Que padrão! Dá pra jogar uma partida nas suas costas! / Xadrez de cima a baixo. Tá valendo o quê, xeque?|O Deep Blue ia ter uma opinião sobre isso. / Fiquei tonto só de olhar.|Parece que uma toalha de mesa te venceu.
+`);
+const FACESS = L3(`
+escuros> Óculos escuros, hein? Misterioso.|Tira os óculos que eu quero ver seu olho.
+bigode> Esse bigode... é seu? Tem certeza?|Bigode novo! Tá um pouquinho torto. Ele, não você.
+borboleta> Gravata-borboleta! Que capricho.|Ela gira? Diz que gira.
+flor> Uma flor na lapela. Ainda existe gentileza.|Essa flor espirra água? Pergunta séria.
+cachecol> Cachecol bonito. Tá com frio ou com estilo?|Foi feito à mão? Dá pra ver o carinho.
+fone> Tira o fone que eu tô falando!|O que toca aí? Deve ser alto.
+antena> As anteninhas balançam quando você fala. Continua falando.|Pega sinal com isso?
+relogio> Relógio dourado. Que horas são na riqueza?|Brilha, hein? Guarda isso perto do PARRY.
+aluminio> Chapéu de alumínio! Você também sabe, né?|Vai assar uma batata?
+coroa> Essa coroa é do Deep Blue?! Como você conseguiu?!|Majestade. Devo me ajoelhar ou basta acenar?
+`);
+// perguntas que eles fazem: pergunta / reação; {r} é a sua resposta
+const PERGS = {
+  comida:{ q:['E você, o que gosta de comer?','Qual é a sua comida preferida?'], r:['{r}? Nossa, agora fiquei com vontade.','{r}... anotado. Um dia eu preparo.'], l:'gosta de comer {r}' },
+  cor:{ q:['Qual é a sua cor preferida?'], r:['{r}! Combina com você.','{r}? Eu teria chutado outra.'], l:'prefere a cor {r}' },
+  casa:{ q:['Como é o lugar de onde você veio?','Você sente falta de casa?'], r:['Que coisa... deve ser difícil estar longe disso.','Eu queria ver isso um dia. De longe, pelo menos.'], l:'contou sobre o lugar dele: {r}' },
+  sonho:{ q:['Se você consertar a nave, pra onde vai primeiro?','E você, sonha com o quê?'], r:['Bonito isso. Tomara que dê certo.','Se couber mais um, me chama.'], l:'sonha com: {r}' },
+  musica:{ q:['Que tipo de música você ouve?'], r:['{r}! Toca isso na sua nave?','{r}? A Alexa bem que podia tocar.'], l:'ouve {r}' },
+  time:{ q:['Você torce pra algum time?'], r:['{r}?! ...Tudo bem. Ninguém é perfeito.','{r}! Um sofredor, então. Bem-vindo.'], l:'torce pra {r}' },
+  medo:{ q:['Do que você tem medo?'], r:['{r}? Pode ficar tranquilo, aqui não tem. Eu acho.','Eu guardo esse segredo. Todo mundo tem um medo.'], l:'tem medo de {r}' },
+  amigo:{ q:['De quem você mais gostou aqui na cidade?'], r:['Olha só! Vou fingir que não fiquei com ciúme.','Boa escolha. Ou coragem.'], l:'gostou mais de: {r}' },
+  hobby:{ q:['O que você faz pra se divertir?'], r:['{r}? Parece bom. Me ensina?','{r}... eu tentaria, mas o joelho não deixa.'], l:'se diverte com {r}' },
+  bicho:{ q:['Você tem algum bicho?','Gosta de bicho?'], r:['Que graça! Bicho melhora qualquer casa.','Bicho é bom. Gente é que complica.'], l:'sobre bichos, disse: {r}' },
+  filme:{ q:['Viu algum filme bom?'], r:['{r}? Não conta o final!','{r}... é aquele que a gente chora?'], l:'viu o filme {r}' },
+  nome:{ q:['Aliás, como você se chama?'], r:['Prazer! Vou tentar não esquecer.','Nome bonito. Soa bem na lata.'], l:'' }
+};
+// misturador: pessoa + fato + reação. Cada pedaço combina com qualquer outro
+const MIX = {
+  abre:{ d:['Sabia que {quem} {fato}?','Olha que graça: {quem} {fato}.','Hoje cedo {quem} {fato}.'], b:['{quem} {fato}. E ninguém faz nada.','Você viu? {quem} {fato}.','Eu não ia comentar, mas {quem} {fato}.'], z:['Notícia do dia: {quem} {fato}!','Juro pela minha antena: {quem} {fato}!','Senta que lá vem: {quem} {fato}.'], m:['Não fala que fui eu, mas {quem} {fato}.','Eu acho que {quem} {fato}... mas posso ter visto errado.','Me disseram que {quem} {fato}. Será?'] },
+  fato:['tentou estacionar numa galinha','passou a manhã conversando com um poste','trocou a porta de casa por uma cortina','perdeu o próprio pé e achou no lago','fez um bolo de graxa e ofereceu pra cidade inteira','comprou três guarda-chuvas e não choveu','dormiu em pé na fila do banco','chamou o avestruz de "doutor"','pintou o portão de uma cor que não existe','foi visto dançando sozinho na praça','apostou corrida com o próprio carro','colou um botão no lugar do nariz','escreveu uma carta de amor pra Torre GPT','ficou preso na porta giratória que nem existe','tentou devolver uma sopa já tomada','ensinou o cachorro a abrir a geladeira','cantou no telhado até o vizinho aplaudir','trocou o óleo por suco e ficou mais simpático','discutiu com o telão e perdeu','quis vender a fonte da praça','andou de costas o dia todo por aposta','deu bom dia pra própria sombra','levou o sapo-boi pra passear de coleira','pediu desculpa pra uma pedra','confundiu o xerife com um cabide','usou o Tabuleiro pra fazer piquenique'],
+  onde:['ali perto da {lugar}','atrás da {lugar}','bem na frente da {lugar}','no caminho da {lugar}'], lugar:['Oficina','Conveniência','Boutique','Delegacia','Loja de Armas','Casa dos Mimos','Torre GPT','fonte','rádio da Alexa'],
+  fecha:{ d:['Achei lindo.','Tadinho, né?','Cada um tem o seu jeito.','Quase chorei.'], b:['Ninguém tem mais o que fazer.','E eu pago imposto.','Depois reclamam.','No meu tempo tinha respeito.'], z:['E eu filmei!','Melhor que novela!','Dou nota nove. Faltou o tombo.','Quero ser assim quando crescer.'], m:['Fiquei preocupado.','Eu saí de fininho.','Não conta pra ninguém.','Será que isso é normal?'] },
+  desejo:['um café com {quem}','umas férias no lago','um dia inteiro sem barulho','ver a cidade lá de cima','aprender a dançar','um chapéu novo','ganhar uma discussão com {quem}','uma tarde na praça sem pressa'], desabafo:['Sabe o que eu queria agora? {desejo}.','Se eu pudesse escolher, era {desejo}. Só isso.','Tô precisando de {desejo}.'],
+  eco:{ d:['"{w}"... gostei de como você falou isso.','Você falou em {w} e eu lembrei da minha juventude.','Me conta mais dessa parte de {w}.'], b:['{w}? E o que eu tenho com isso?','Todo mundo agora só fala em {w}.','{w}. Sei. E daí?'], z:['{w}? Eu tive um desses. Fugiu.','{w}! Era justamente o nome do meu primeiro carro!','Se eu ganhasse um rebite toda vez que ouço "{w}"...'], m:['{w}...? Isso é perigoso?','Eu não entendo muito de {w}... desculpa.','Quando falam de {w} eu fico nervoso.'] }
+};
+// manias de quem fala
+const TIQUE = { watson:{ pos:['Próximo.','Que conste.','Registrado.'] }, copilot:{ pos:['É isso.','Me passa a chave.'] }, gemini:{ pos:['Você filmou isso?','Lindo, né? Eu.'] }, deepseek:{ pre:['Primeiro: atenção.','Pense comigo.'], pos:['Fim da demonstração.'] }, cortana:{ pos:['Viu, meu filho?','Come um bolinho.'] }, chatgpt:{ pre:['Ótima pergunta!','Em resumo:'], pos:['Quer que eu faça uma lista?'] }, bixby:{ pos:['Zzz.','...'] }, perplexity:{ pos:['Fonte: eu.','Não anota isso.'] }, alexa:{ pre:['Menino do céu!'], pos:['Mas não fui eu que falei!'] }, mistral:{ pos:['E segue o som, que tá bom!','Papo reto, sem defeito!','Fala sério, sem mistério!'] }, grok:{ pos:['Ba dum tss.','Pode rir, é de graça.'] }, llama:{ pos:['Pense nisso.','Com respeito.'] }, claude:{ pos:['Mas posso estar enganado.'] }, parry:{ pre:['Não fui eu, mas...'], pos:['Você não ouviu isso de mim.'] }, manus:{ pos:['Hmpf.'] }, eliza:{ pos:['E como você se sente sobre isso?','O que isso diz sobre você?'] }, cursor:{ pos:['Pronto! Próximo!','Atualizei a frase!'] }, midjourney:{ pos:['Em luz dourada, claro.'] }, siri:{ pre:['Encontrei isto:'], pos:['Era isso que você queria?'] }, devin:{ pos:['Salvo disposição em contrário.'] }, dona:{ pos:['Né, chefe?'] }, rb:{ pos:['Voa, irmão!'] }, rv:{ pos:['A companhia não se responsabiliza.'] }, esquentado:{ pos:['E TENHO DITO!'] }, carente:{ pos:['Fica mais um pouco?'] }, esperto:{ pos:['Isso fica entre nós. Por enquanto.'] }, sonhador:{ pos:['Desculpa, onde a gente tava?'] }, timido:{ pos:['...Falei demais.'] } };
+// quem chega primeiro ou fala "...": depende do lugar e da hora
+const CHEGADA = { praca:['A fonte tá bonita hoje, né?','Todo mundo acaba passando por esta praça.','Sentou, a praça conta tudo.'], loja:['Cuidado com o degrau. Não tem degrau. Cuidado mesmo assim.','Tá só olhando ou veio decidido?','Pode mexer, só não derruba.'], casa:['Entra. Não repara a bagunça. Reparou, né?','Limpou o pé?','Senta onde der.'], lago:['O sapo tá cantando mais grave hoje.','Aqui dá pra ouvir o próprio pensamento.','Cuidado com a beira. Robô não boia.'], rua:['Ia pra algum lugar?','Anda comigo, que parado enferruja.','Essa calçada já viu de tudo.'], morro:['O que você faz aqui longe?','Daqui a cidade parece de brinquedo.'], noite:['Ainda acordado?','A essa hora só tem nós dois e os postes.','Fala baixo que os vizinhos dormem.'], manha:['Bom dia! Ou quase.','Já tomou seu óleo?','Cedo assim? Caiu da cama ou da nave?'] };
+// quando andam com você
+const ANDANDO = P4(`
+x.d> Que passeio gostoso.|Se cansar, a gente senta.|Você anda igual a um amigo que eu tive.|Olha aquela flor! De plástico, mas é flor.
+x.b> A gente vai a algum lugar ou só anda?|Meu pé tá reclamando. Eu também.|Anda na calçada!|Se for longe, avisa.
+x.z> Tá, mas quem tá dirigindo essa caminhada?|Já chegamos? E agora? E agora?|Vamos fingir que somos ricos passeando!|Eu narro: eles caminham, sem dinheiro e sem rumo.
+x.m> Não anda tão rápido...|Tem alguém atrás da gente? Não olha!|Se der ruim eu corro, tá? Tô avisando.|Eu nunca vim pra esse lado da cidade.
+`);
+const VISTO2 = P4(`
+arma.d> Isso não é brinquedo, viu?|Ai, meu Deus, guarda que tem criança!
+arma.b> Bota isso no coldre.|Mais um valentão armado.
+arma.z> Cuidado que isso solta bolinha!|Vai me vender ou me assustar?
+arma.m> Eu não vi nada, não tenho nada, não sou ninguém!|Finge de morto. Finge de morto.
+serpente.d> Ela sorriu pra mim! Eu acho!|Que coisa mais linda deste mundo!
+serpente.b> Pelo menos ela não buzina.|Se cair escama no meu quintal eu cobro.
+serpente.z> Eu quero descer nesse escorregador!|Quanto faz por litro?
+serpente.m> Ela me viu! Ela me viu!|Isso tá no jornal? Tem que estar no jornal!
+monta.d> Coitadinho, você deu água pra ele?|Que pelo macio!
+monta.b> Isso tem licença?|Limpa se ele sujar!
+monta.z> Upa, upa!|Cabe eu na garupa?
+monta.m> Segura ele! Segura!|Ele tá me olhando com fome...
+correndo.d> A pressa é inimiga da lataria!|Meu Deus, vai com calma!
+correndo.b> Barbeiro!|Vou anotar a placa!
+correndo.z> Quem foi? Um borrão!|Ganhou de quem?
+correndo.m> Eu tô na calçada! EU TÔ NA CALÇADA!|Quase! Foi quase!
+telhado.d> Desce pela escada, tá?|Vou buscar um colchão!
+telhado.b> Quebrou telha, pagou telha!|Isso é propriedade!
+telhado.z> A vista é boa? Tem Wi-Fi?|Homem no telhado! Digo, lata!
+telhado.m> Não olha pra baixo! Nem eu tô olhando pra cima!|Vai cair, vai cair, vai cair...
+bateu.d> Chega! Já chega!|Alguém ajuda ele!
+bateu.b> Covarde!|Comigo você não faz isso!
+bateu.z> Isso não tava no roteiro!|Alguém chama o Copilot, vai ter serviço!
+bateu.m> Eu não vi, eu não vi, eu não vi!|Corre, gente!
+assalto.d> Devolve isso, meu filho!|Não precisava chegar a esse ponto...
+assalto.b> Chamem o Claude!|Vergonha dessa cidade!
+assalto.z> Isso é filmagem? Onde assino?|Pelo menos pede "por favor"!
+assalto.m> Leva o dele! O dele!|Me escondi e nem saí do lugar!
+troca.d> Ficou uma gracinha!|Combinou com seus olhos!
+troca.b> Tem provador pra isso!|Vesti e saí. É assim que se faz.
+troca.z> Desfile! Desfile!|Piscou, trocou!
+troca.m> Eu virei de costas, juro!|É a mesma pessoa? É, né?
+generoso.d> Deus te abençoe a bateria!|Ainda tem gente boa!
+generoso.b> Gesto bonito. Raro.|Hum. Respeito.
+generoso.z> Eu também tô triste! Olha minha cara!|Faz uma fila que eu entro!
+generoso.m> Ele dá dinheiro assim, na frente de todo mundo?|Que bonito... fiquei até com vergonha.
+agua.d> Vai pegar um curto, menino!|Tem toalha em casa, vem!
+agua.b> Depois enferruja e a culpa é do lago.|O sapo não gostou.
+agua.z> Tá pescando ou é a isca?|Nado sincronizado de um só!
+agua.m> Ele não sabe nadar! Eu também não!|Sai daí que dá choque!
+ferido.d> Vem cá que eu passo um óleo nisso.|Quem fez isso com você?
+ferido.b> Vai no Copilot antes que caia um pedaço.|Briga, né? Tá na cara. E no braço.
+ferido.z> Você tá com menos peças que ontem!|Amassado é o novo elegante!
+ferido.m> Tem uma mola pra fora! TEM UMA MOLA!|Eu passo mal vendo óleo...
+`);
+DIALOGOS.push(['Você acredita em humano?','Acredito. Alguém inventou o boleto.'],['Perdi minha chave.','De casa ou de boca?'],['Tô de dieta.','De quê?','De responsabilidade.'],['Que horas são?','Hora de trocar esse relógio.'],['Ouvi um barulho de madrugada.','Era o Bixby virando de lado.'],['Vai chover?','Pergunta pro joelho da Cortana.'],['O Watson me pediu um documento.','Qual?','Um que comprove que eu existo.'],['Comprei um carro.','E anda?','Um dia de cada vez.'],['O Mistral rimou meu nome.','Com o quê?','Prefiro não dizer.'],['Você viu o avestruz?','Vi. Ele me viu primeiro.'],['Meu vizinho é barulhento.','Eu sou seu vizinho.'],['Tô pensando em mudar.','De casa?','De assunto.'],['A Gemini tirou foto comigo!','Saiu bem?','Saiu metade.'],['O DeepSeek corrigiu minha placa.','E tava errado?','Era meu nome.'],['Eu quase ganhei nos dados.','Quase quanto?','Quase nada.'],['Dizem que a delegacia tem café bom.','Vale a multa?'],['Você dormiu bem?','Dormi. O colchão que não.'],['Sonhei que era uma torradeira.','E?','Acordei quentinho.'],['O forasteiro fala com todo mundo.','Comigo ele não falou.','Falou agora mesmo, você que não ouviu.'],['Tá sabendo da Marlene?','O quê?','Nada. Por isso eu perguntei.'],['Meu guarda-chuva fugiu.','Tava ventando?','Tava infeliz.'],['Acho que o poste tá me seguindo.','Você tá andando em círculo.'],['Que cheiro é esse?','Gambá Turbo.','Quem toma isso?','Quem perde aposta.'],['Bom dia!','Prova.'],['Já viu o Deep Blue de perto?','Já. Do joelho dele.']);
+
+// ---------- motor ----------
+const ASSUNTOS = [
+  ['tchau',/^(tchau|ate (mais|logo|amanha|depois)|falou|fui|adeus|to indo|preciso ir|vou (nessa|embora|indo))\b/], ['obrigado',/(obrigad|valeu|agradec|brigad)/], ['tudobem',/(tudo bem|tudo bom|como (voce|vc|ce) (ta|esta|vai|anda)|como vai|beleza\?|e ai\b.*\?|td bem|como foi (seu|o seu) dia)/],
+  ['horas',/(que horas|que dia e hoje|que dia da semana|hora e agora)/], ['abraco',/(abrac|cafune|carinho em voce)/],
+  ['quem',/(quem (e|eh) (voce|vc|tu)|seu nome|como (voce )?se chama|fala (sobre|de) voce|se apresent|me conta (sobre|de) voce)/], ['idade',/(quantos anos|sua idade|voce e velh|quando voce nasceu)/], ['casa',/(onde (voce )?mora|sua casa|como e (a )?sua casa|vizinh)/], ['trabalho',/(trabalh|emprego|profiss|servico|voce faz da vida|expediente|chefe)/],
+  ['serpente',/(serpente|cobra|ametista)/], ['nave',/(nave|foguete|\bcai\b|queda)/], ['boss',/(deep ?blue|tabuleiro|chefao)/], ['ladrao',/(parry|ladrao|ladroes|bandid|assaltant)/], ['policia',/(polici|xerife|delegac|cadeia|\blei\b)/], ['energetico',/(red ?bull|energetic|zumbi|gamba|pilha fraca)/], ['jornal',/(jornal|gazeta|manchete|noticia|\btv\b|telao)/],
+  ['amor',/(\bamor|namor|casad|casar|apaixon|paquer|crush|beij|solteir|marido|esposa)/], ['amizade',/(amig|amizade|parceir)/], ['solidao',/(sozinh|solidao|ninguem (me|gosta)|abandonad)/], ['medo',/(\bmedo|assust|pavor|terror|fantasma|escuro)/], ['sonho',/(sonh|desejo|objetivo|voce quer ser)/], ['dinheiro',/(dinheiro|rebite|\bgrana|\brico|\bpobre|\bcaro\b|salario|poupanc)/],
+  ['comida',/(comid|comer|fome|almoc|jantar|cozinh|receita|bolo|pizza|oleo|sopa|lanche)/], ['musica',/(music|cantar|\bsom\b|banda|\bshow\b|\brap\b|dancar|violao)/], ['jogo',/(\bjogo|\bjogar|domino|baralho|xadrez|videogame|\bgame|aposta|dados)/], ['esporte',/(futebol|esporte|\btime\b|correr|academia|bola|\bgol\b|\btorc)/], ['bicho',/(bicho|animal|cachorr|gato|galinha|avestruz|\bsapo|\btatu|\blobo|passar)/], ['carro',/(carro|dirig|moto\b|transito|estrada|roda)/],
+  ['tempo',/(\bclima|chuv|\bsol\b|calor|\bfrio|vento|dia bonito|dia lindo|nublad|temperatura)/], ['noite',/(\bnoite|madrugada|escurec)/], ['sono',/(\bsono|dormi|cansad|cochil|insonia|cama)/], ['ceu',/(\bceu\b|estrela|\blua\b|espaco|planeta|galaxia|universo|marte)/], ['humano',/(human[oa]|\bgente de carne|pessoas de verdade)/], ['morte',/(morr|morte|desligar|\bfim\b.*vida|alma)/], ['moda',/(\bmoda|estilo|roupa|chapeu|vestir)/], ['fofoca',/(fofoc|babado|novidade|que (ha|tem) de novo|algo novo|\bcontar?\b.*(alguem|algo))/],
+  ['conselho',/(conselho|o que (eu )?(faco|devo)|me ajuda a decidir|dica|recomenda|sugest)/], ['segredo',/(segredo|esconde|conta algo que)/], ['festa',/(festa|aniversario|feriado|natal|comemor|ano novo)/], ['saude',/(doente|saude|\bdor\b|medico|hospital|enferruj)/], ['escola',/(escola|estud|prova\b|professor|aprend|\baula)/], ['viagem',/(viaj|viagem|ferias|praia|\bmar\b|conhecer (o )?mundo)/], ['futuro',/(futuro|amanha|daqui a|um dia)/], ['tedio',/(tedio|entedi|nada pra fazer|chato aqui)/], ['tecnologia',/(internet|celular|aplicativo|computador|tecnologia|robo\b|inteligencia artificial|\bia\b)/], ['politica',/(politic|prefeit|governo|eleic|voto|presidente)/], ['risada',/^(k{2,}|(ha){2,}|(he){2,}|(rs){1,}|hehe|hihi|lol)\b/]
+];
+const assuntoDe = t => ASSUNTOS.find(a => a[1].test(t))?.[0] || null, chVoz = r => VOZ[r.nome] ? [r.nome, r.tp, r.id] : [r.id];
+function vozes(r, k) { const L = []; for (const c of chVoz(r)) if (c && VOZ[c]?.[k]) L.push(...VOZ[c][k]); return L; }
+const sexo = (t, f) => f ? t.replace(/\bobrigado\b/g, 'obrigada').replace(/\bObrigado\b/g, 'Obrigada').replace(/\b(entedi|irrit|chate|cans|preocup|confus|agit)(ad)?o\b/g, (m, a, b) => a+(b || '')+'a').replace(/\btô bravo\b/g, 'tô brava').replace(/\bficar rico\b/g, 'ficar rica') : t;
+function outrem(r) { const L = NPCS.filter(n => n !== r && n.id !== r.ultQ); const q = sorteia(L); r.ultQ = q.id; return q; }
+function monta(r, t, x = {}) { // preenche os espaços {assim}
+  let q = x.quem || null, n = 0; while (/\{(quem|fato|onde|lugar|desejo)\}/.test(t) && n++ < 6) t = t.replace(/\{fato\}/g, () => sorteia(MIX.fato)).replace(/\{onde\}/g, () => sorteia(MIX.onde)).replace(/\{lugar\}/g, () => sorteia(MIX.lugar)).replace(/\{desejo\}/g, () => sorteia(MIX.desejo)).replace(/\{quem\}/g, () => (q ||= outrem(r)).nome);
+  if (q?.fem) t = t.replace(/\bele\b/g, 'ela').replace(/\bdele\b/g, 'dela').replace(/\bEle\b/g, 'Ela').replace(/\bTadinho\b/g, 'Tadinha').replace(/\bCoitado\b/g, 'Coitada').replace(/\bsozinho\b/g, 'sozinha').replace(/ficou preso/, 'ficou presa').replace(/foi visto/, 'foi vista').replace(/mais simpático/, 'mais simpática').replace(/cara de santo/, 'cara de santa').replace(/[Qq]uietinho, quietinho/, 'quietinha, quietinha').replace(/\bTeimoso\b/, 'Teimosa').replace(/o senhor/g, 'a senhora').replace(/Meu amigo/, 'Minha amiga'); return t.replace(/\{eu\}/g, r.nome).replace(/\{w\}/g, x.w || '').replace(/\{r\}/g, x.r || '').replace(/\{cargo\}/g, x.cargo || '').replace(/(?<!\.\.)([.!?]) ([a-zà-ú])/g, (m, a, b) => r.id === 'whisper' ? m : a+' '+b.toUpperCase()).replace(/^[a-zà-ú]/, m => r.id === 'whisper' ? m : m.toUpperCase());
+}
+const mistura = r => { const k = temper(r), q = outrem(r); return monta(r, vario(r, MIX.abre[k])+(Math.random() < .35 ? '' : ' '+vario(r, MIX.fecha[k])), { quem:q }); };
+function estilo(r, t, propria) { // passa a fala pelo jeito da pessoa
+  if (propria) return sexo(t, r.fem && !['siri','deepseek'].includes(r.id)); t = sexo(t, r.fem); const cm = !!VOZ[r.nome], T = TIQUE[r.id] || (cm ? TIQUE[r.tp] : null); if (T && Math.random() < (r.tp === 'timido' && cm ? .15 : .34) && t.length < 120) t = T.pre && (Math.random() < .5 || !T.pos) ? sorteia(T.pre)+' '+t : t+' '+sorteia(T.pos);
+  if (r.id === 'whisper') { t = t.toLowerCase().replace(/[!?.]+/g, '...').replace(/\.{4,}/g, '...'); const w = t.replace(/[^\wà-ú\s-]/g, ' ').trim().split(/\s+/).pop(); if (w) t = t.replace(/\.*$/, '')+'... '+w+'...'; } if (r.id === 'bixby') t = t.split(/(?<=[.!?])\s/)[0].replace(/!/g, '.'); if (cm && r.tp === 'timido') t = t.replace(/\?!/g, '?').replace(/!/g, '...').replace(/\.\.\. \.\.\./g, '...'); if (cm && r.tp === 'esquentado' && Math.random() < .5) t = t.replace(/\.$/, '!'); return t;
+}
+function sobre(r, tema) { // fala da pessoa sobre um assunto: as próprias primeiro
+  const k = temper(r), pr = vozes(r, tema), ge = [...(GERAL[tema]?.[k] || []), ...(GERAL[tema]?.t || [])]; const nv = pr.filter(t => !r.ult?.includes(t)); if (nv.length && (Math.random() < .9 || !ge.length)) return estilo(r, monta(r, vario(r, nv)), 1); const ng = ge.filter(t => !r.ult?.includes(t)); if (ng.length) return estilo(r, monta(r, vario(r, ng))); return pr.length || ge.length ? estilo(r, monta(r, sorteia(pr.concat(ge))), pr.length) : null;
+}
+const emoDe = r => r.raiva ? 'bravo' : cismado(r) ? r.cisma.h : null;
+function falaEmo(r, e) { const pr = vozes(r, e === 'medo' ? 'medoE' : e), ge = EMO[e]?.[temper(r)] || []; const mine = pr.length && Math.random() < .5; return estilo(r, vario(r, mine ? pr : ge.length ? ge : pr), mine); }
+const relDe = (r, q) => { const l = lacos(r).find(l => l.quem === q); return !l ? 'n' : l.tipo === 'i' ? 'i' : l.tipo === 'a' ? 'a' : 'f'; };
+function acha(t, r) { return [...NPCS].find(q => { const n = norm(q.nome).split(' ').pop(); return n.length > 2 && new RegExp('\\b'+n.replace(/[^\w]/g, '')+'\\b').test(t); }); }
+function finge(r, s, R) { // você diz que é outra pessoa
+  const m = s.t.match(/\b(?:eu sou|sou eu|aqui e|me chamo|meu nome e|sou) (?:o |a |um |uma )?(.{2,40})/); if (!m) return null; const c = m[1], par = /(filh|irma|prim|sobrinh|ti[oa]|net[oa]|parente|amig|marid|espos|cunhad)/.test(c), q = acha(c); const cr = (r.credulo || .3)+conf(r)/160;
+  if (q) { if (q === r) { R.d = -2; return estilo(r, monta(r, sorteia(FINGE.eu), { quem:q })); } const fam = relDe(r, q) !== 'n', ok = !fam && cr > (par ? .45 : .72)+Math.random()*.25; R.k = ok ? 'bom' : 'ruim'; R.d = ok ? 7 : r.id === 'grok' ? 3 : -5; const B = par ? FINGE.parente[ok ? 'cre' : 'duvida'] : FINGE[ok ? 'cre' : 'duvida'][temper(r)]; return estilo(r, monta(r, vario(r, B), { quem:q })); }
+  const g = c.match(/^(prefeit\w*|medic\w*|doutor\w*|polici\w*|xerife|delegad\w*|fiscal|general|rei\b|princip\w*|famos\w*|ator|atriz|cantor\w*|bilionari\w*|agente|detetive|jornalista|reporter|advogad\w*|inspetor\w*|dono\w*|presidente|astronauta)/); if (g) { const ok = s.provado || !s.mentira && cr > .75+Math.random()*.2; if (!s.provado && !s.mentira) R.d = ok ? 5 : -4; return estilo(r, monta(r, vario(r, FINGE.cargo[ok ? 'cre' : 'duvida']), { cargo:g[1][0].toUpperCase()+g[1].slice(1) })); } return null;
+}
+function noticiaDe(r, s, R) { // você conta uma novidade
+  const conta = /(soube|sabia que|sabendo|fiquei sabendo|te contar|ouvi (dizer|falar)|aconteceu|voce viu que|viu que|noticia|me contaram|me disseram|dizem que|adivinha|babado|acabou de)/.test(s.t), q = acha(s.t), tp = Object.keys(NOTICIA).find(k => NOTICIA[k].test(s.t)); if (!conta && !(q && tp && !s.pergunta)) return null; if (q === r) { R.d += tp === 'crime' || tp === 'briga' ? -4 : 0; return estilo(r, vario(r, ['Eu?! Quem anda falando isso de mim?','De mim? Olha, tem dois lados nessa história.','Isso é mentira! ...Em parte.'])); }
+  if (q) { const rel = relDe(r, q), k = REAGE[tp || 'outra'], f = estilo(r, monta(r, vario(r, k[rel]), { quem:q })); R.d += rel === 'i' ? 5 : rel === 'n' ? 3 : 1; R.k = 'bom'; const h = { crime:{ f:'triste', a:'triste', i:'feliz' }, briga:{ f:'bravo', a:'medo', i:'feliz' }, morte:{ f:'medo', a:'triste' }, fala:{ f:'bravo', a:'triste', n:'bravo' }, amor:{ a:'feliz', n:'feliz' }, doente:{ f:'triste', a:'triste' } }[tp]?.[rel]; if (h) R.h = h; r.soubeN = { q:q.id, tp, d:J.dia }; return f+(rel === 'n' && Math.random() < .4 ? ' '+estilo(r, vario(r, MIX.fecha[temper(r)]), 1) : ''); } R.k = 'bom'; R.d += 2; return estilo(r, vario(r, NOTGERAL[tp || 'outra']));
+}
+const LIXOPAL = new Set('comigo contigo horas senhor senhora verdade ainda deixa olha parece alguem ninguem qualquer hoje ontem amanha semana passada voce voces minha minhas porque quando onde quero queria posso fazer falar disse sobre entao coisa gente estou esta estava tenho muito mais menos aqui agora isso esse essa aquele aquela para pelo pela como qual quem tudo todo nada tambem depois antes sempre nunca ainda algum alguma acho achei gosta gosto gostei saber conta contar pode seria mesmo outra outro assim legal bom boa vamos'.split(' '));
+function palavra(txt) { const w = txt.split(/[^\p{L}-]+/u).filter(p => p.length > 4 && !LIXOPAL.has(norm(p)) && !/(ndo|ando|endo|indo|aram|eram|aria|eria|amos|emos|ava|sse|ar|er|ir|ei|ou)$/.test(norm(p))); return w.sort((a, b) => b.length-a.length)[0]?.toLowerCase(); }
+function perguntaDe(r) { const ks = Object.keys(PERGS).filter(k => !r.sabe?.[k] && (k !== 'nome' || !J.nomeP)); if (!ks.length) return null; const k = sorteia(ks); r.perg = { k, t:J.t }; return vario(r, PERGS[k].q); }
+function guardaResp(r, txt, s) { // sua resposta para a pergunta que ele fez
+  const p = r.perg; r.perg = null; if (!p || J.t-p.t > 240 || /^(conta|me |to |tou |estou |tava |estava |voce|vc|eu sou|sou |olha|oi\b|sim\b|ok\b)/.test(s.t) || ['tchau','risada','obrigado','conselho','segredo','horas','tudobem'].includes(assuntoDe(s.t)) || s.insulto || s.ameaca || s.pedir) return null; if (/^(nao|nenhum|nada|nunca)\b/.test(s.t) && s.n < 4) return vario(r, NAOS[temper(r)]); const c = txt.replace(/^(eu\s+)?(gosto (muito )?d[aeo]s?|adoro|amo|prefiro|curto|torço (pro|pra|pelo|pela)|escuto|ouço|tenho medo d[aeo]s?|tenho|é|meu nome é|me chamo|acho que|de|a|o)\s+/i, '').replace(/[.!?]+$/, '').trim().slice(0, 60); if (!c || c.length < 2) return null; (r.sabe ||= {})[p.k] = c; if (PERGS[p.k].l) r.lembr = [...(r.lembr || []), 'o jogador '+PERGS[p.k].l.replace('{r}', c)].slice(-20); let l = PERGS[p.k].r; if (c.length > 26) l = l.filter(q => !q.includes('{r}')).concat(['Que resposta boa. Vou lembrar disso.','Olha só! Eu não esperava por essa.']); return monta(r, vario(r, l), { r:c });
+}
+function lembraResp(r) { const k = Object.keys(r.sabe || {}).filter(k => PERGS[k].l && r.sabe[k].length < 34 && !(r.sabeD?.[k] === J.dia)); if (!k.length) return null; const q = sorteia(k); (r.sabeD ||= {})[q] = J.dia; const v = r.sabe[q]; return { comida:`Lembrei de você outro dia, por causa de ${v}.`, cor:`Vi uma coisa da sua cor preferida hoje. ${v}, né?`, sonho:`E aquilo que você sonha, ${v}? Já tá mais perto?`, musica:`Tocou ${v} no rádio e eu pensei em você.`, time:`E o seu time, ${v}? Ganhou alguma coisa?`, medo:`Fica tranquilo que hoje eu não vi nada de ${v} por aqui.`, hobby:`Tem feito aquilo que você gosta? ${v}, não era?`, filme:`Procurei aquele filme que você falou, ${v}. Não achei.`, amigo:`Ainda gosta mais de ${v} do que de mim?`, casa:'Pensei no lugar que você me descreveu.', bicho:'E aquela história de bicho que você contou? Nunca esqueci.' }[q] || null; }
+function falaSozinha(r, R, txt) { // a conversa sem internet nenhuma
+  const s = R.s, k = temper(r), e = emoDe(r); if (r.boss && !VOZ[r.id]) return null; r.nFala = (r.nFala || 0)+1; const curto = /^(sim|aham|uhum|claro|com certeza|isso|pode ser|quero|bora|vamos|ok|ta bom|ta|beleza|nao|nunca|jamais|nem|talvez|sei la)\b/.test(s.t) && s.n < 5, pq = /^(por ?que|pq|porque|como assim|serio|e verdade|e mesmo|hein|o que\??)\b/.test(s.t) && s.n < 5, mais = /(conta mais|me conta mais|fala mais|continua|e depois|e ai\??$|o que mais)/.test(s.t);
+  const resp = r.perg && !s.pergunta && !pq ? guardaResp(r, txt, s) : null; if (r.perg && (s.pergunta || J.t-r.perg.t > 240)) r.perg = null; if (resp) { R.d = Math.max(R.d, 3); return estilo(r, resp); }
+  const fg = finge(r, s, R); if (fg) return fg; const nt = noticiaDe(r, s, R); if (nt) return nt; let f = null, tema = assuntoDe(s.t); if (tema === 'horas') return estilo(r, vario(r, [`São ${hora()}.`,`${hora()}. Por quê, tá atrasado?`,`Agora? ${hora()}, no meu relógio. Ele é meio mentiroso.`])+(/dia/.test(s.t) ? ` Hoje é ${SEMANA[diaSem()]}.` : '')); if (R.outro && !tema) return R.outro; if (R.leve && !tema && !r.hist.slice(-6).some(h => h.t === R.fala)) return R.fala; if (e && Math.random() < .55 && !s.desculpa) f = falaEmo(r, e); else if (pq) f = estilo(r, vario(r, PORQUE[k])); else if (mais && r.tema) { tema = r.tema; f = sobre(r, tema); } else if (curto && !tema) f = estilo(r, vario(r, /^(nao|nunca|jamais|nem)/.test(s.t) ? NAOS[k] : SIMS[k])); else if (s.piada && r.id !== 'grok') f = estilo(r, vario(r, MODOS.piada[k])); else if (tema && !(tema === 'moda' && s.roupa)) f = sobre(r, tema); if (tema) r.tema = tema;
+  if (!f) { const m = ['ameaca','honesto','empatia','elogio','conspira','negocio','formal','giria'].find(q => s[q]); if (m === 'elogio') f = vozes(r, 'elogio').length && Math.random() < .6 ? estilo(r, vario(r, vozes(r, 'elogio')), 1) : estilo(r, vario(r, GERAL.elogio[k])); else if (m) f = estilo(r, vario(r, MODOS[m][k])); }
+  if (!f && r.sabe && Math.random() < .3) f = lembraResp(r); if (!f) { const w = palavra(txt), x = s.n < 4 ? .1 : Math.random(); f = w && x < .5 ? estilo(r, monta(r, vario(r, MIX.eco[k]), { w })) : x < .75 ? estilo(r, mistura(r)) : x < .9 ? estilo(r, monta(r, vario(r, MIX.desabafo))) : estilo(r, vario(r, EMO.feliz[k])); }
+  const bom = R.k === 'bom' && r.bom?.length, ruim = R.k === 'ruim' && r.ruim?.length; if (ruim && Math.random() < .6) f = vario(r, r.ruim)+(f.length < 90 ? ' '+f : ''); else if (bom && Math.random() < .3 && f.length < 90) f = vario(r, r.bom)+' '+f; if (tema !== 'tchau' && !e && !s.pergunta && !r.boss && f.length < 105 && R.k !== 'ruim' && Math.random() < .3 && r.id !== 'bixby') { const q = perguntaDe(r); if (q) f += ' '+q; } return f.slice(0, 260);
+}
+// roupa sem internet: mistura a opinião do personagem com a da peça
+function falaRoupaLocal(r, o) { const L = FROUPA[J.roupa]?.[o] || []; if (Math.random() < .3 && r.roupaF?.[o]) return r.roupaF[o]; let f = L.length ? estilo(r, vario(r, L)) : r.roupaF[o]; if (J.acess !== 'nenhum' && FACESS[J.acess] && Math.random() < .4) f += ' '+vario(r, FACESS[J.acess][0]); return f; }
+function chegadaLocal(r) { const L = [], w = ondeEsta(r.x, r.z); L.push(...(/loja/.test(w) ? CHEGADA.loja : /casa de|casa do/.test(w) && r.dentro ? CHEGADA.casa : /praça/.test(w) ? CHEGADA.praca : /lago/.test(w) ? CHEGADA.lago : /morros/.test(w) ? CHEGADA.morro : CHEGADA.rua)); if (J.h > 20 || J.h < 5) L.push(...CHEGADA.noite); else if (J.h < 10) L.push(...CHEGADA.manha); return estilo(r, vario(r, L)); }
+for (const ev in VISTO2) if (VISTO[ev]) for (const k of 'dbzm') if (VISTO2[ev][k]) (VISTO[ev][2][k] ||= [...(VISTO[ev][2].t || [])]).push(...VISTO2[ev][k]);
 
 </script><script>
 // Telas, controles e o começo de tudo.
